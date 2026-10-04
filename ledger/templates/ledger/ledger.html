@@ -1,0 +1,2051 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <meta
+        name="theme-color"
+        content="#081b33"
+    >
+
+    <title>Ledger | KharchSetu</title>
+
+
+    <style>
+
+        /* =====================================================
+           GLOBAL
+        ===================================================== */
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            margin: 0;
+            font-family:
+                Inter,
+                "Segoe UI",
+                Roboto,
+                Helvetica,
+                Arial,
+                sans-serif;
+
+            background:
+                linear-gradient(
+                    135deg,
+                    #f4f7fb 0%,
+                    #eef3f9 100%
+                );
+
+            color: #172033;
+            min-height: 100vh;
+        }
+
+        a {
+            text-decoration: none;
+        }
+
+        button,
+        input,
+        select {
+            font-family: inherit;
+        }
+
+
+        /* =====================================================
+           HEADER
+        ===================================================== */
+
+        .header {
+
+            background:
+                linear-gradient(
+                    135deg,
+                    #06172d 0%,
+                    #0b2545 55%,
+                    #0d3557 100%
+                );
+
+            color: white;
+
+            padding: 17px 28px;
+
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+
+            gap: 20px;
+
+            border-bottom:
+                1px solid rgba(255,255,255,0.08);
+
+            box-shadow:
+                0 8px 30px rgba(6,23,45,0.18);
+
+            position: relative;
+            overflow: hidden;
+        }
+
+
+        .header::after {
+
+            content: "";
+
+            position: absolute;
+
+            width: 260px;
+            height: 260px;
+
+            right: -100px;
+            top: -150px;
+
+            border-radius: 50%;
+
+            border:
+                1px solid rgba(71,214,174,0.15);
+        }
+
+
+        .brand {
+
+            display: flex;
+            align-items: center;
+
+            gap: 13px;
+
+            position: relative;
+            z-index: 2;
+        }
+
+
+        /* Web-style logo mark */
+
+        .logo-mark {
+
+            width: 46px;
+            height: 46px;
+
+            border-radius: 13px;
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            font-size: 18px;
+            font-weight: 900;
+
+            color: white;
+
+            background:
+                linear-gradient(
+                    145deg,
+                    #0e8bd7,
+                    #23d5a5
+                );
+
+            box-shadow:
+                0 6px 18px rgba(0,0,0,0.22);
+
+            border:
+                1px solid rgba(255,255,255,0.18);
+
+            position: relative;
+        }
+
+
+        .logo-mark::after {
+
+            content: "";
+
+            position: absolute;
+
+            width: 15px;
+            height: 4px;
+
+            border-radius: 10px;
+
+            background: rgba(255,255,255,0.9);
+
+            bottom: 7px;
+            right: 7px;
+
+            transform: rotate(-35deg);
+        }
+
+
+        .brand-text h1 {
+
+            margin: 0;
+
+            font-size: 25px;
+
+            line-height: 1.1;
+
+            letter-spacing: -0.5px;
+
+            font-weight: 800;
+        }
+
+
+        .brand-text h1 span {
+            color: #43d7ad;
+        }
+
+
+        .brand-text p {
+
+            margin: 5px 0 0;
+
+            font-size: 12px;
+
+            color: #b9c8d8;
+
+            letter-spacing: 0.4px;
+        }
+
+
+        /* =====================================================
+           MAIN CONTAINER
+        ===================================================== */
+
+        .container {
+
+            width: 100%;
+
+            max-width: 1250px;
+
+            margin: 32px auto;
+
+            padding:
+                0 20px;
+        }
+
+
+        /* =====================================================
+           TOP BUTTONS
+        ===================================================== */
+
+        .top-buttons {
+
+            display: flex;
+
+            flex-wrap: wrap;
+
+            gap: 11px;
+
+            margin-bottom: 25px;
+        }
+
+
+        .btn {
+
+            min-height: 43px;
+
+            padding:
+                0 17px;
+
+            border-radius: 10px;
+
+            display: inline-flex;
+
+            align-items: center;
+            justify-content: center;
+
+            gap: 7px;
+
+            font-size: 13px;
+
+            font-weight: 700;
+
+            border: 1px solid transparent;
+
+            cursor: pointer;
+
+            transition:
+                transform 0.2s ease,
+                box-shadow 0.2s ease,
+                opacity 0.2s ease;
+        }
+
+
+        .btn:hover {
+
+            transform: translateY(-2px);
+
+            box-shadow:
+                0 7px 18px rgba(0,0,0,0.10);
+        }
+
+
+        .dashboard-btn {
+
+            background: white;
+
+            color: #0b1f3a;
+
+            border-color: #d8e0ea;
+        }
+
+
+        .pdf-btn {
+
+            background:
+                linear-gradient(
+                    135deg,
+                    #b42318,
+                    #d92d20
+                );
+
+            color: white;
+
+            box-shadow:
+                0 4px 12px rgba(180,35,24,0.18);
+        }
+
+
+        .excel-btn {
+
+            background:
+                linear-gradient(
+                    135deg,
+                    #087443,
+                    #16a05d
+                );
+
+            color: white;
+
+            box-shadow:
+                0 4px 12px rgba(22,128,60,0.18);
+        }
+
+
+        /* =====================================================
+           SUMMARY CARDS
+        ===================================================== */
+
+        .summary {
+
+            display: grid;
+
+            grid-template-columns:
+                repeat(3, 1fr);
+
+            gap: 18px;
+
+            margin-bottom: 28px;
+        }
+
+
+        .card {
+
+            background: rgba(255,255,255,0.96);
+
+            padding: 22px;
+
+            border-radius: 16px;
+
+            border:
+                1px solid #e5eaf0;
+
+            box-shadow:
+                0 7px 24px rgba(16,24,40,0.06);
+
+            position: relative;
+
+            overflow: hidden;
+        }
+
+
+        .card::after {
+
+            content: "";
+
+            position: absolute;
+
+            width: 80px;
+            height: 80px;
+
+            right: -25px;
+            bottom: -35px;
+
+            border-radius: 50%;
+
+            background:
+                rgba(11,31,58,0.035);
+        }
+
+
+        .card-title {
+
+            font-size: 13px;
+
+            color: #667085;
+
+            margin-bottom: 9px;
+
+            font-weight: 600;
+        }
+
+
+        .card-value {
+
+            font-size: 27px;
+
+            font-weight: 800;
+
+            letter-spacing: -0.5px;
+
+            position: relative;
+            z-index: 2;
+        }
+
+
+        .income {
+            color: #12804b;
+        }
+
+
+        .expense {
+            color: #c43226;
+        }
+
+
+        .balance {
+            color: #0b1f3a;
+        }
+
+
+        /* =====================================================
+           SEARCH & FILTER
+        ===================================================== */
+
+        .filter-card {
+
+            background: rgba(255,255,255,0.97);
+
+            border-radius: 16px;
+
+            box-shadow:
+                0 7px 24px rgba(16,24,40,0.06);
+
+            border:
+                1px solid #e5eaf0;
+
+            padding: 22px;
+
+            margin-bottom: 26px;
+        }
+
+
+        .filter-title {
+
+            margin: 0 0 18px;
+
+            font-size: 18px;
+
+            color: #0b1f3a;
+
+            font-weight: 800;
+
+            letter-spacing: -0.2px;
+        }
+
+
+        .filter-form {
+
+            display: grid;
+
+            grid-template-columns:
+                2fr
+                1fr
+                1fr
+                1fr
+                1fr;
+
+            gap: 13px;
+
+            align-items: end;
+        }
+
+
+        .filter-group {
+
+            display: flex;
+
+            flex-direction: column;
+
+            gap: 7px;
+
+            min-width: 0;
+        }
+
+
+        .filter-group label {
+
+            font-size: 11px;
+
+            font-weight: 800;
+
+            color: #475467;
+
+            text-transform: uppercase;
+
+            letter-spacing: 0.45px;
+        }
+
+
+        .input-box {
+
+            position: relative;
+        }
+
+
+        .filter-group input,
+        .filter-group select {
+
+            width: 100%;
+
+            height: 44px;
+
+            padding:
+                0 12px;
+
+            border:
+                1px solid #cfd7e2;
+
+            border-radius: 9px;
+
+            background: #ffffff;
+
+            color: #172033;
+
+            font-size: 13px;
+
+            outline: none;
+
+            transition:
+                border-color 0.2s ease,
+                box-shadow 0.2s ease,
+                background 0.2s ease;
+        }
+
+
+        .filter-group input:hover,
+        .filter-group select:hover {
+
+            border-color: #aebaca;
+        }
+
+
+        .filter-group input:focus,
+        .filter-group select:focus {
+
+            border-color: #0b1f3a;
+
+            background: #ffffff;
+
+            box-shadow:
+                0 0 0 3px
+                rgba(11,31,58,0.08);
+        }
+
+
+        .filter-group input::placeholder {
+
+            color: #98a2b3;
+        }
+
+
+        /* Search icon */
+
+        .search-icon {
+
+            position: absolute;
+
+            left: 13px;
+            top: 50%;
+
+            transform:
+                translateY(-50%);
+
+            font-size: 15px;
+
+            color: #667085;
+
+            pointer-events: none;
+        }
+
+
+        .search-input {
+
+            padding-left: 38px !important;
+        }
+
+
+        /* =====================================================
+           SEARCH SUGGESTIONS
+        ===================================================== */
+
+        .suggestion-help {
+
+            margin-top: 8px;
+
+            color: #98a2b3;
+
+            font-size: 11px;
+
+            line-height: 1.5;
+        }
+
+
+        .suggestion-list {
+
+            display: flex;
+
+            flex-wrap: wrap;
+
+            gap: 7px;
+
+            margin-top: 10px;
+        }
+
+
+        .suggestion-chip {
+
+            border: 1px solid #dbe3ec;
+
+            background: #f7f9fc;
+
+            color: #475467;
+
+            border-radius: 999px;
+
+            padding:
+                6px 10px;
+
+            font-size: 11px;
+
+            font-weight: 600;
+
+            cursor: pointer;
+
+            transition: 0.18s ease;
+        }
+
+
+        .suggestion-chip:hover {
+
+            background: #eaf5ff;
+
+            border-color: #8ac7ef;
+
+            color: #0b1f3a;
+
+            transform: translateY(-1px);
+        }
+
+
+        /* =====================================================
+           FILTER BUTTONS
+        ===================================================== */
+
+        .filter-actions {
+
+            display: flex;
+
+            gap: 9px;
+
+            align-items: center;
+        }
+
+
+        .apply-btn {
+
+            background:
+                linear-gradient(
+                    135deg,
+                    #081b33,
+                    #0d3557
+                );
+
+            color: white;
+
+            height: 44px;
+
+            padding:
+                0 18px;
+
+            border:
+                1px solid #081b33;
+
+            border-radius: 9px;
+
+            font-size: 13px;
+
+            font-weight: 800;
+
+            cursor: pointer;
+
+            transition: 0.2s ease;
+
+            white-space: nowrap;
+        }
+
+
+        .apply-btn:hover {
+
+            transform: translateY(-1px);
+
+            box-shadow:
+                0 6px 16px
+                rgba(8,27,51,0.18);
+        }
+
+
+        .clear-btn {
+
+            background: #f2f5f8;
+
+            color: #0b1f3a;
+
+            height: 44px;
+
+            padding:
+                0 18px;
+
+            border:
+                1px solid #d8e0e8;
+
+            border-radius: 9px;
+
+            display: inline-flex;
+
+            align-items: center;
+
+            justify-content: center;
+
+            font-size: 13px;
+
+            font-weight: 800;
+
+            transition: 0.2s ease;
+
+            white-space: nowrap;
+        }
+
+
+        .clear-btn:hover {
+
+            background: #e8edf3;
+
+            transform: translateY(-1px);
+        }
+
+
+        /* =====================================================
+           FILTER STATUS
+        ===================================================== */
+
+        .filter-status {
+
+            margin-top: 14px;
+
+            padding:
+                10px 12px;
+
+            border-radius: 8px;
+
+            background: #f4f8fc;
+
+            border:
+                1px solid #e1eaf3;
+
+            color: #667085;
+
+            font-size: 12px;
+        }
+
+
+        /* =====================================================
+           TABLE
+        ===================================================== */
+
+        .table-card {
+
+            background: white;
+
+            border-radius: 16px;
+
+            box-shadow:
+                0 7px 24px rgba(16,24,40,0.06);
+
+            border:
+                1px solid #e5eaf0;
+
+            overflow: hidden;
+        }
+
+
+        .table-header {
+
+            padding:
+                21px 22px;
+
+            border-bottom:
+                1px solid #eaecf0;
+
+            display: flex;
+
+            align-items: center;
+
+            justify-content: space-between;
+
+            gap: 15px;
+        }
+
+
+        .table-header h2 {
+
+            margin: 0;
+
+            font-size: 19px;
+
+            color: #0b1f3a;
+
+            font-weight: 800;
+        }
+
+
+        .table-header p {
+
+            margin: 4px 0 0;
+
+            color: #98a2b3;
+
+            font-size: 11px;
+        }
+
+
+        .table-wrapper {
+
+            width: 100%;
+
+            overflow-x: auto;
+
+            -webkit-overflow-scrolling: touch;
+        }
+
+
+        table {
+
+            width: 100%;
+
+            border-collapse: collapse;
+
+            min-width: 760px;
+        }
+
+
+        th {
+
+            background:
+                linear-gradient(
+                    135deg,
+                    #081b33,
+                    #0d3557
+                );
+
+            color: white;
+
+            padding:
+                14px 14px;
+
+            text-align: left;
+
+            font-size: 11px;
+
+            font-weight: 800;
+
+            text-transform: uppercase;
+
+            letter-spacing: 0.45px;
+
+            white-space: nowrap;
+        }
+
+
+        td {
+
+            padding:
+                15px 14px;
+
+            border-bottom:
+                1px solid #edf0f4;
+
+            font-size: 13px;
+
+            color: #344054;
+
+            white-space: nowrap;
+        }
+
+
+        tbody tr:last-child td {
+
+            border-bottom: none;
+        }
+
+
+        .transaction-row {
+
+            cursor: pointer;
+
+            transition:
+                background 0.15s ease,
+                transform 0.15s ease;
+        }
+
+
+        .transaction-row:hover {
+
+            background: #f7fafd;
+        }
+
+
+        .transaction-row:active {
+
+            background: #eef4fa;
+        }
+
+
+        .income-text {
+
+            color: #13804b;
+
+            font-weight: 800;
+        }
+
+
+        .expense-text {
+
+            color: #c43226;
+
+            font-weight: 800;
+        }
+
+
+        .amount {
+
+            font-weight: 800;
+        }
+
+
+        /* Type badges */
+
+        .type-badge {
+
+            display: inline-flex;
+
+            align-items: center;
+
+            padding:
+                5px 9px;
+
+            border-radius: 999px;
+
+            font-size: 10px;
+
+            font-weight: 800;
+
+            letter-spacing: 0.2px;
+        }
+
+
+        .income-badge {
+
+            color: #087443;
+
+            background: #eaf8f1;
+
+            border:
+                1px solid #cceedd;
+        }
+
+
+        .expense-badge {
+
+            color: #b42318;
+
+            background: #fff0ee;
+
+            border:
+                1px solid #f4d0cc;
+        }
+
+
+        .payment-badge {
+
+            display: inline-block;
+
+            padding:
+                5px 9px;
+
+            border-radius: 7px;
+
+            background: #f3f6f9;
+
+            border:
+                1px solid #e0e6ec;
+
+            color: #475467;
+
+            font-size: 11px;
+
+            font-weight: 700;
+        }
+
+
+        .empty {
+
+            text-align: center;
+
+            padding:
+                45px 20px !important;
+
+            color: #98a2b3;
+
+            font-size: 13px;
+        }
+
+
+        /* =====================================================
+           FOOTER
+        ===================================================== */
+
+        .footer {
+
+            text-align: center;
+
+            color: #98a2b3;
+
+            font-size: 12px;
+
+            padding:
+                30px 10px 35px;
+        }
+
+
+        .footer strong {
+
+            color: #667085;
+        }
+
+
+        /* =====================================================
+           MOBILE / TABLET
+        ===================================================== */
+
+        @media (max-width: 1050px) {
+
+            .filter-form {
+
+                grid-template-columns:
+                    repeat(3, 1fr);
+            }
+
+
+            .search-group {
+
+                grid-column:
+                    1 / -1;
+            }
+
+
+            .filter-actions {
+
+                grid-column:
+                    1 / -1;
+            }
+
+        }
+
+
+        @media (max-width: 850px) {
+
+            .summary {
+
+                grid-template-columns:
+                    1fr;
+            }
+
+
+            .card {
+
+                padding: 19px;
+            }
+
+
+            .filter-form {
+
+                grid-template-columns:
+                    1fr 1fr;
+            }
+
+
+            .search-group {
+
+                grid-column:
+                    1 / -1;
+            }
+
+
+            .filter-actions {
+
+                grid-column:
+                    1 / -1;
+            }
+
+        }
+
+
+        @media (max-width: 650px) {
+
+            .header {
+
+                padding:
+                    15px 16px;
+            }
+
+
+            .brand {
+
+                gap: 10px;
+            }
+
+
+            .logo-mark {
+
+                width: 42px;
+                height: 42px;
+
+                border-radius: 11px;
+
+                font-size: 16px;
+            }
+
+
+            .brand-text h1 {
+
+                font-size: 21px;
+            }
+
+
+            .brand-text p {
+
+                font-size: 11px;
+            }
+
+
+            .container {
+
+                margin:
+                    20px auto;
+
+                padding:
+                    0 12px;
+            }
+
+
+            .top-buttons {
+
+                display: grid;
+
+                grid-template-columns:
+                    1fr 1fr;
+
+                gap: 9px;
+            }
+
+
+            .btn {
+
+                width: 100%;
+
+                padding:
+                    0 8px;
+
+                min-height: 42px;
+
+                font-size: 12px;
+            }
+
+
+            .filter-card {
+
+                padding:
+                    17px;
+            }
+
+
+            .filter-title {
+
+                font-size: 16px;
+            }
+
+
+            .filter-form {
+
+                grid-template-columns:
+                    1fr;
+            }
+
+
+            .search-group {
+
+                grid-column: auto;
+            }
+
+
+            .filter-actions {
+
+                grid-column: auto;
+
+                display: grid;
+
+                grid-template-columns:
+                    1fr 1fr;
+            }
+
+
+            .apply-btn,
+            .clear-btn {
+
+                width: 100%;
+            }
+
+
+            .table-header {
+
+                padding:
+                    17px;
+            }
+
+
+            .table-header h2 {
+
+                font-size: 17px;
+            }
+
+
+            .card-value {
+
+                font-size: 24px;
+            }
+
+        }
+
+
+        @media (max-width: 420px) {
+
+            .top-buttons {
+
+                grid-template-columns:
+                    1fr;
+            }
+
+
+            .filter-actions {
+
+                grid-template-columns:
+                    1fr;
+            }
+
+
+            .header {
+
+                padding:
+                    14px;
+            }
+
+
+            .brand-text h1 {
+
+                font-size: 19px;
+            }
+
+        }
+
+    </style>
+
+</head>
+
+
+<body>
+
+
+    <!-- =====================================================
+         HEADER
+    ====================================================== -->
+
+    <header class="header">
+
+        <div class="brand">
+
+            <div class="logo-mark">
+                KS
+            </div>
+
+            <div class="brand-text">
+
+                <h1>
+                    Kharch<span>Setu</span>
+                </h1>
+
+                <p>
+                    Personal Finance Manager
+                </p>
+
+            </div>
+
+        </div>
+
+    </header>
+
+
+
+    <!-- =====================================================
+         MAIN
+    ====================================================== -->
+
+    <main class="container">
+
+
+        <!-- =================================================
+             TOP BUTTONS
+        ================================================== -->
+
+        <div class="top-buttons">
+
+
+            <a
+                href="{% url 'dashboard' %}"
+                class="btn dashboard-btn"
+            >
+                🏠 Dashboard
+            </a>
+
+
+            <a
+                href="{% url 'download_pdf_report' %}"
+                class="btn pdf-btn"
+            >
+                📄 Download PDF
+            </a>
+
+
+            <a
+                href="{% url 'download_excel_report' %}"
+                class="btn excel-btn"
+            >
+                📊 Download Excel
+            </a>
+
+
+        </div>
+
+
+
+        <!-- =================================================
+             SUMMARY
+        ================================================== -->
+
+        <section class="summary">
+
+
+            <!-- TOTAL INCOME -->
+
+            <div class="card">
+
+                <div class="card-title">
+                    Total Income
+                </div>
+
+                <div class="card-value income">
+                    ₹{{ total_income }}
+                </div>
+
+            </div>
+
+
+            <!-- TOTAL EXPENSE -->
+
+            <div class="card">
+
+                <div class="card-title">
+                    Total Expenses
+                </div>
+
+                <div class="card-value expense">
+                    ₹{{ total_expense }}
+                </div>
+
+            </div>
+
+
+            <!-- BALANCE -->
+
+            <div class="card">
+
+                <div class="card-title">
+                    Current Balance
+                </div>
+
+                <div class="card-value balance">
+                    ₹{{ balance }}
+                </div>
+
+            </div>
+
+
+        </section>
+
+
+
+        <!-- =================================================
+             SEARCH & FILTER
+        ================================================== -->
+
+        <section class="filter-card">
+
+
+            <h2 class="filter-title">
+                🔎 Search & Filter Transactions
+            </h2>
+
+
+            <form
+                method="get"
+                class="filter-form"
+            >
+
+
+                <!-- SEARCH -->
+
+                <div class="filter-group search-group">
+
+                    <label for="search">
+                        Search Transactions
+                    </label>
+
+
+                    <div class="input-box">
+
+                        <span class="search-icon">
+                            🔎
+                        </span>
+
+
+                        <input
+                            type="text"
+                            id="search"
+                            name="search"
+                            class="search-input"
+                            value="{{ search }}"
+                            list="ledgerSuggestions"
+                            autocomplete="off"
+                            placeholder="Category, amount, payment, app, ID, description..."
+                        >
+
+
+                        <!--
+                            Django backend se aane wale
+                            suggestions yahan show honge.
+                        -->
+
+                        <datalist id="ledgerSuggestions">
+
+                            {% for suggestion in suggestions %}
+
+                                <option value="{{ suggestion }}"></option>
+
+                            {% endfor %}
+
+                        </datalist>
+
+
+                    </div>
+
+
+                    <div class="suggestion-help">
+
+                        Start typing to see your previous
+                        categories, payments, transaction IDs,
+                        descriptions or amounts.
+
+                    </div>
+
+
+                    <!-- QUICK SUGGESTIONS -->
+
+                    {% if suggestions %}
+
+                        <div class="suggestion-list">
+
+                            {% for suggestion in suggestions|slice:":8" %}
+
+                                <button
+                                    type="button"
+                                    class="suggestion-chip"
+                                    onclick="setSearchSuggestion('{{ suggestion|escapejs }}')"
+                                >
+                                    {{ suggestion }}
+                                </button>
+
+                            {% endfor %}
+
+                        </div>
+
+                    {% endif %}
+
+
+                </div>
+
+
+
+                <!-- TRANSACTION TYPE -->
+
+                <div class="filter-group">
+
+                    <label for="transaction_type">
+                        Transaction Type
+                    </label>
+
+
+                    <select
+                        id="transaction_type"
+                        name="transaction_type"
+                    >
+
+                        <option value="">
+                            All Transactions
+                        </option>
+
+
+                        <option
+                            value="Income"
+                            {% if transaction_type == "Income" %}
+                                selected
+                            {% endif %}
+                        >
+                            Income
+                        </option>
+
+
+                        <option
+                            value="Expense"
+                            {% if transaction_type == "Expense" %}
+                                selected
+                            {% endif %}
+                        >
+                            Expense
+                        </option>
+
+
+                    </select>
+
+                </div>
+
+
+
+                <!-- PAYMENT MODE -->
+
+                <div class="filter-group">
+
+                    <label for="payment_mode">
+                        Payment Mode
+                    </label>
+
+
+                    <select
+                        id="payment_mode"
+                        name="payment_mode"
+                    >
+
+                        <option value="">
+                            All Payments
+                        </option>
+
+
+                        <option
+                            value="Cash"
+                            {% if payment_mode == "Cash" %}
+                                selected
+                            {% endif %}
+                        >
+                            Cash
+                        </option>
+
+
+                        <option
+                            value="UPI"
+                            {% if payment_mode == "UPI" %}
+                                selected
+                            {% endif %}
+                        >
+                            UPI
+                        </option>
+
+
+                        <option
+                            value="Card"
+                            {% if payment_mode == "Card" %}
+                                selected
+                            {% endif %}
+                        >
+                            Card
+                        </option>
+
+
+                        <option
+                            value="Bank Transfer"
+                            {% if payment_mode == "Bank Transfer" %}
+                                selected
+                            {% endif %}
+                        >
+                            Bank Transfer
+                        </option>
+
+
+                        <option
+                            value="Other"
+                            {% if payment_mode == "Other" %}
+                                selected
+                            {% endif %}
+                        >
+                            Other
+                        </option>
+
+
+                    </select>
+
+                </div>
+
+
+
+                <!-- DATE FROM -->
+
+                <div class="filter-group">
+
+                    <label for="date_from">
+                        Date From
+                    </label>
+
+
+                    <input
+                        type="date"
+                        id="date_from"
+                        name="date_from"
+                        value="{{ date_from }}"
+                    >
+
+                </div>
+
+
+
+                <!-- DATE TO -->
+
+                <div class="filter-group">
+
+                    <label for="date_to">
+                        Date To
+                    </label>
+
+
+                    <input
+                        type="date"
+                        id="date_to"
+                        name="date_to"
+                        value="{{ date_to }}"
+                    >
+
+                </div>
+
+
+
+                <!-- FILTER BUTTONS -->
+
+                <div class="filter-actions">
+
+
+                    <button
+                        type="submit"
+                        class="apply-btn"
+                    >
+                        🔍 Apply Filter
+                    </button>
+
+
+                    <a
+                        href="{% url 'ledger' %}"
+                        class="clear-btn"
+                    >
+                        ✕ Clear
+                    </a>
+
+
+                </div>
+
+
+            </form>
+
+
+
+            <!-- FILTER STATUS -->
+
+            {% if search or transaction_type or payment_mode or date_from or date_to %}
+
+                <div class="filter-status">
+
+                    ✓ Filters are currently applied.
+                    Showing matching transactions.
+
+                </div>
+
+            {% endif %}
+
+
+        </section>
+
+
+
+        <!-- =================================================
+             TRANSACTION TABLE
+        ================================================== -->
+
+        <section class="table-card">
+
+
+            <div class="table-header">
+
+                <div>
+
+                    <h2>
+                        Transaction History
+                    </h2>
+
+                    <p>
+                        Click any transaction to view details
+                    </p>
+
+                </div>
+
+            </div>
+
+
+
+            <div class="table-wrapper">
+
+
+                <table>
+
+
+                    <thead>
+
+                        <tr>
+
+                            <th>
+                                Date
+                            </th>
+
+                            <th>
+                                Type
+                            </th>
+
+                            <th>
+                                Category
+                            </th>
+
+                            <th>
+                                Payment
+                            </th>
+
+                            <th>
+                                Amount
+                            </th>
+
+                        </tr>
+
+                    </thead>
+
+
+
+                    <tbody>
+
+
+                        {% for transaction in transactions %}
+
+
+                            {% url 'transaction_detail' transaction.id as detail_url %}
+
+
+                            <tr
+                                class="transaction-row"
+                                onclick="window.location.href='{{ detail_url }}'"
+                            >
+
+
+                                <!-- DATE -->
+
+                                <td>
+
+                                    {{ transaction.date|date:"d/m/Y" }}
+
+                                </td>
+
+
+
+                                <!-- TYPE -->
+
+                                <td>
+
+
+                                    {% if transaction.transaction_type == "Income" %}
+
+                                        <span
+                                            class="type-badge income-badge"
+                                        >
+                                            Income
+                                        </span>
+
+                                    {% else %}
+
+                                        <span
+                                            class="type-badge expense-badge"
+                                        >
+                                            Expense
+                                        </span>
+
+                                    {% endif %}
+
+
+                                </td>
+
+
+
+                                <!-- CATEGORY -->
+
+                                <td>
+
+
+                                    {% if transaction.transaction_type == "Income" %}
+
+                                        {{ transaction.income_type|default:"Income" }}
+
+                                    {% else %}
+
+                                        {{ transaction.category|default:"Other" }}
+
+                                    {% endif %}
+
+
+                                </td>
+
+
+
+                                <!-- PAYMENT -->
+
+                                <td>
+
+
+                                    <span class="payment-badge">
+
+                                        {{ transaction.payment_mode|default:"—" }}
+
+                                    </span>
+
+
+                                </td>
+
+
+
+                                <!-- AMOUNT -->
+
+                                <td class="amount">
+
+
+                                    {% if transaction.transaction_type == "Income" %}
+
+                                        <span class="income-text">
+
+                                            + ₹{{ transaction.amount }}
+
+                                        </span>
+
+                                    {% else %}
+
+                                        <span class="expense-text">
+
+                                            - ₹{{ transaction.amount }}
+
+                                        </span>
+
+                                    {% endif %}
+
+
+                                </td>
+
+
+                            </tr>
+
+
+                        {% empty %}
+
+
+                            <tr>
+
+                                <td
+                                    colspan="5"
+                                    class="empty"
+                                >
+
+                                    🔎 No transactions found.
+
+                                    <br>
+
+                                    <span
+                                        style="
+                                            font-size:11px;
+                                            color:#b0b8c4;
+                                            display:inline-block;
+                                            margin-top:6px;
+                                        "
+                                    >
+                                        Try changing your search
+                                        or filter options.
+                                    </span>
+
+                                </td>
+
+                            </tr>
+
+
+                        {% endfor %}
+
+
+                    </tbody>
+
+
+                </table>
+
+
+            </div>
+
+
+        </section>
+
+
+    </main>
+
+
+
+    <!-- =====================================================
+         FOOTER
+    ====================================================== -->
+
+    <footer class="footer">
+
+        KharchSetu
+        •
+        <strong>Developed by Subhash</strong>
+
+    </footer>
+
+
+
+    <!-- =====================================================
+         JAVASCRIPT
+    ====================================================== -->
+
+    <script>
+
+
+        /*
+         * Quick suggestion button
+         *
+         * User kisi suggestion par click karega,
+         * value search box mein aa jayegi.
+         */
+
+        function setSearchSuggestion(value) {
+
+            const searchBox =
+                document.getElementById("search");
+
+            if (!searchBox) {
+                return;
+            }
+
+            searchBox.value = value;
+
+            searchBox.focus();
+
+        }
+
+
+        /*
+         * Search box:
+         *
+         * Enter press karne par form submit hoga.
+         */
+
+        const searchBox =
+            document.getElementById("search");
+
+
+        if (searchBox) {
+
+            searchBox.addEventListener(
+                "keydown",
+                function(event) {
+
+                    if (event.key === "Enter") {
+
+                        event.preventDefault();
+
+                        const form =
+                            searchBox.closest("form");
+
+                        if (form) {
+
+                            form.submit();
+
+                        }
+
+                    }
+
+                }
+            );
+
+        }
+
+
+    </script>
+
+
+</body>
+
+</html>

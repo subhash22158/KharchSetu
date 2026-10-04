@@ -1,0 +1,2125 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>KharchSetu | Login</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --navy: #071a2d;
+            --navy-2: #0b2944;
+            --green: #19b67a;
+            --green-dark: #0f8f61;
+            --white: #ffffff;
+            --muted: #9cafc0;
+            --border: rgba(255,255,255,0.10);
+            --danger: #ff6b6b;
+        }
+
+        html,
+        body {
+            min-height: 100%;
+        }
+
+        body {
+            min-height: 100vh;
+
+            font-family:
+                Inter,
+                ui-sans-serif,
+                system-ui,
+                -apple-system,
+                BlinkMacSystemFont,
+                "Segoe UI",
+                sans-serif;
+
+            color: var(--white);
+
+            background:
+                radial-gradient(
+                    circle at 15% 15%,
+                    rgba(25,182,122,0.16),
+                    transparent 32%
+                ),
+                linear-gradient(
+                    135deg,
+                    #03101d,
+                    #071a2d 50%,
+                    #09243a
+                );
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            padding: 28px 18px;
+
+            overflow-x: hidden;
+        }
+
+        /* ==========================================
+           BACKGROUND DECORATION
+           ========================================== */
+
+        body::before {
+            content: "";
+
+            position: fixed;
+
+            width: 500px;
+            height: 500px;
+
+            border-radius: 50%;
+
+            background:
+                radial-gradient(
+                    circle,
+                    rgba(25,182,122,0.10),
+                    transparent 70%
+                );
+
+            top: -240px;
+            right: -180px;
+
+            pointer-events: none;
+        }
+
+        body::after {
+            content: "";
+
+            position: fixed;
+
+            width: 450px;
+            height: 450px;
+
+            border-radius: 50%;
+
+            background:
+                radial-gradient(
+                    circle,
+                    rgba(37,99,235,0.09),
+                    transparent 70%
+                );
+
+            bottom: -240px;
+            left: -180px;
+
+            pointer-events: none;
+        }
+
+        /* ==========================================
+           MAIN LOGIN CONTAINER
+           ========================================== */
+
+        .login-page {
+            width: 100%;
+            max-width: 1180px;
+
+            min-height: 680px;
+
+            display: grid;
+
+            grid-template-columns:
+                1.12fr
+                0.88fr;
+
+            background:
+                rgba(5,19,34,0.80);
+
+            border:
+                1px solid
+                rgba(255,255,255,0.12);
+
+            border-radius: 30px;
+
+            overflow: hidden;
+
+            box-shadow:
+                0 40px 100px rgba(0,0,0,0.55),
+                0 0 0 1px rgba(255,255,255,0.02),
+                inset 0 1px 0 rgba(255,255,255,0.05);
+
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+
+            position: relative;
+            z-index: 2;
+        }
+
+        /* ==========================================
+           LEFT SLIDESHOW AREA
+           ========================================== */
+
+        .brand-panel {
+            position: relative;
+
+            min-height: 680px;
+
+            padding: 52px;
+
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+
+            overflow: hidden;
+
+            isolation: isolate;
+        }
+
+        /* Slideshow */
+
+        .login-slideshow {
+            position: absolute;
+
+            inset: 0;
+
+            z-index: -3;
+
+            overflow: hidden;
+        }
+
+        .login-slide {
+            position: absolute;
+
+            inset: 0;
+
+            background-position: center;
+            background-size: cover;
+            background-repeat: no-repeat;
+
+            opacity: 0;
+
+            transform: scale(1.04);
+
+            transition:
+                opacity 1.25s ease,
+                transform 6.8s ease;
+
+            pointer-events: none;
+        }
+
+        .login-slide.active {
+            opacity: 1;
+
+            transform: scale(1);
+        }
+
+        /* Dark professional overlay */
+
+        .brand-panel::before {
+            content: "";
+
+            position: absolute;
+
+            inset: 0;
+
+            z-index: -2;
+
+            background:
+                linear-gradient(
+                    135deg,
+                    rgba(2,16,29,0.88) 0%,
+                    rgba(4,24,39,0.68) 42%,
+                    rgba(5,19,34,0.86) 100%
+                );
+
+            pointer-events: none;
+        }
+
+        /* Green cinematic glow */
+
+        .brand-panel::after {
+            content: "";
+
+            position: absolute;
+
+            width: 500px;
+            height: 500px;
+
+            border-radius: 50%;
+
+            right: -230px;
+            top: -220px;
+
+            background:
+                radial-gradient(
+                    circle,
+                    rgba(25,182,122,0.22),
+                    transparent 68%
+                );
+
+            z-index: -1;
+
+            pointer-events: none;
+        }
+
+        /* ==========================================
+           SLIDESHOW TOP BADGE
+           ========================================== */
+
+        .slide-status {
+            position: absolute;
+
+            top: 25px;
+            right: 25px;
+
+            z-index: 5;
+
+            display: flex;
+            align-items: center;
+            gap: 8px;
+
+            padding: 8px 12px;
+
+            border-radius: 999px;
+
+            background:
+                rgba(0,0,0,0.34);
+
+            border:
+                1px solid
+                rgba(255,255,255,0.15);
+
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+
+            color: rgba(255,255,255,0.85);
+
+            font-size: 11px;
+            font-weight: 700;
+
+            letter-spacing: .4px;
+        }
+
+        .live-dot {
+            width: 7px;
+            height: 7px;
+
+            border-radius: 50%;
+
+            background: var(--green);
+
+            box-shadow:
+                0 0 0 4px
+                rgba(25,182,122,0.12),
+                0 0 12px
+                rgba(25,182,122,0.65);
+
+            animation: pulseDot 2s infinite;
+        }
+
+        @keyframes pulseDot {
+            0%, 100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: .45;
+            }
+        }
+
+        /* ==========================================
+           BRAND CONTENT
+           ========================================== */
+
+        .brand-content {
+            position: relative;
+            z-index: 4;
+        }
+
+        .logo-box {
+            display: inline-flex;
+
+            align-items: center;
+
+            gap: 13px;
+
+            margin-bottom: 48px;
+
+            padding: 8px 13px 8px 8px;
+
+            border-radius: 18px;
+
+            background:
+                rgba(0,0,0,0.22);
+
+            border:
+                1px solid
+                rgba(255,255,255,0.10);
+
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+
+        .logo-box img {
+            width: 58px;
+            height: 58px;
+
+            object-fit: cover;
+
+            border-radius: 15px;
+
+            background: white;
+
+            box-shadow:
+                0 12px 30px rgba(0,0,0,0.30);
+        }
+
+        .logo-text {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .logo-text strong {
+            font-size: 24px;
+
+            line-height: 1.1;
+
+            letter-spacing: -0.5px;
+        }
+
+        .logo-text span {
+            margin-top: 4px;
+
+            font-size: 11px;
+
+            color: #b5c7d6;
+
+            letter-spacing: .8px;
+        }
+
+        .brand-content h1 {
+            max-width: 560px;
+
+            font-size:
+                clamp(38px, 4.5vw, 62px);
+
+            line-height: 1.02;
+
+            letter-spacing: -2.5px;
+
+            margin-bottom: 22px;
+
+            text-shadow:
+                0 5px 30px rgba(0,0,0,0.35);
+        }
+
+        .brand-content h1 span {
+            color: var(--green);
+
+            text-shadow:
+                0 0 25px
+                rgba(25,182,122,0.28);
+        }
+
+        .brand-content > p {
+            max-width: 510px;
+
+            color: #d0dce6;
+
+            font-size: 15px;
+
+            line-height: 1.75;
+        }
+
+        /* ==========================================
+           FEATURES
+           ========================================== */
+
+        .feature-list {
+            display: grid;
+
+            grid-template-columns:
+                repeat(2, minmax(0,1fr));
+
+            gap: 14px;
+
+            margin-top: 34px;
+        }
+
+        .feature {
+            padding: 16px;
+
+            border-radius: 16px;
+
+            border:
+                1px solid
+                rgba(255,255,255,0.10);
+
+            background:
+                rgba(2,15,27,0.42);
+
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+
+            transition:
+                transform .25s ease,
+                border-color .25s ease,
+                background .25s ease;
+        }
+
+        .feature:hover {
+            transform: translateY(-4px);
+
+            border-color:
+                rgba(25,182,122,0.30);
+
+            background:
+                rgba(10,35,52,0.60);
+        }
+
+        .feature-icon {
+            width: 38px;
+            height: 38px;
+
+            display: grid;
+            place-items: center;
+
+            border-radius: 12px;
+
+            background:
+                rgba(25,182,122,0.14);
+
+            color: var(--green);
+
+            margin-bottom: 11px;
+        }
+
+        .feature-icon svg {
+            width: 19px;
+            height: 19px;
+
+            fill: none;
+
+            stroke: currentColor;
+
+            stroke-width: 1.8;
+
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .feature strong {
+            display: block;
+
+            font-size: 13px;
+
+            margin-bottom: 4px;
+        }
+
+        .feature span {
+            color: #a9bbc9;
+
+            font-size: 11px;
+
+            line-height: 1.45;
+        }
+
+        /* ==========================================
+           SLIDE DOTS
+           ========================================== */
+
+        .slide-dots {
+            position: absolute;
+
+            bottom: 28px;
+            right: 28px;
+
+            z-index: 5;
+
+            display: flex;
+
+            align-items: center;
+
+            gap: 5px;
+
+            padding: 7px 9px;
+
+            border-radius: 999px;
+
+            background:
+                rgba(0,0,0,0.30);
+
+            border:
+                1px solid
+                rgba(255,255,255,0.10);
+
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+
+        .slide-dot {
+            width: 5px;
+            height: 5px;
+
+            border: 0;
+
+            border-radius: 999px;
+
+            padding: 0;
+
+            background:
+                rgba(255,255,255,0.30);
+
+            transition:
+                width .3s ease,
+                background .3s ease;
+
+            cursor: pointer;
+        }
+
+        .slide-dot.active {
+            width: 20px;
+
+            background:
+                var(--green);
+
+            box-shadow:
+                0 0 10px
+                rgba(25,182,122,0.45);
+        }
+
+        /* ==========================================
+           DEVELOPER
+           ========================================== */
+
+        .developer {
+            position: relative;
+
+            z-index: 4;
+
+            color: #9bb0c1;
+
+            font-size: 12px;
+
+            padding-top: 20px;
+        }
+
+        .developer strong {
+            color: #ffffff;
+        }
+
+        /* ==========================================
+           RIGHT LOGIN PANEL
+           ========================================== */
+
+        .login-panel {
+            background:
+                linear-gradient(
+                    145deg,
+                    rgba(255,255,255,0.045),
+                    rgba(255,255,255,0.018)
+                );
+
+            padding: 54px;
+
+            display: flex;
+
+            align-items: center;
+
+            position: relative;
+        }
+
+        .login-panel::before {
+            content: "";
+
+            position: absolute;
+
+            width: 220px;
+            height: 220px;
+
+            border-radius: 50%;
+
+            background:
+                radial-gradient(
+                    circle,
+                    rgba(25,182,122,0.08),
+                    transparent 70%
+                );
+
+            right: -100px;
+            bottom: -100px;
+
+            pointer-events: none;
+        }
+
+        .login-card {
+            width: 100%;
+
+            max-width: 430px;
+
+            margin: auto;
+
+            position: relative;
+            z-index: 2;
+        }
+
+        .login-heading {
+            margin-bottom: 32px;
+        }
+
+        .login-heading .small-title {
+            color: var(--green);
+
+            font-size: 11px;
+
+            font-weight: 800;
+
+            text-transform: uppercase;
+
+            letter-spacing: 1.7px;
+
+            margin-bottom: 10px;
+        }
+
+        .login-heading h2 {
+            font-size: 34px;
+
+            line-height: 1.1;
+
+            letter-spacing: -1.2px;
+
+            margin-bottom: 10px;
+        }
+
+        .login-heading p {
+            color: var(--muted);
+
+            font-size: 14px;
+
+            line-height: 1.6;
+        }
+
+        /* ==========================================
+           ERROR
+           ========================================== */
+
+        .error-message {
+            display: flex;
+
+            align-items: flex-start;
+
+            gap: 10px;
+
+            padding: 13px 14px;
+
+            margin-bottom: 20px;
+
+            border-radius: 12px;
+
+            color: #ffd0d0;
+
+            background:
+                rgba(255,107,107,0.09);
+
+            border:
+                1px solid
+                rgba(255,107,107,0.22);
+
+            font-size: 13px;
+
+            line-height: 1.5;
+        }
+
+        .error-message svg {
+            flex: 0 0 auto;
+
+            width: 18px;
+            height: 18px;
+
+            margin-top: 1px;
+
+            fill: none;
+
+            stroke: currentColor;
+
+            stroke-width: 1.8;
+
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        /* ==========================================
+           FORM
+           ========================================== */
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+
+            margin-bottom: 8px;
+
+            color: #d8e2eb;
+
+            font-size: 13px;
+
+            font-weight: 600;
+        }
+
+        .input-wrap {
+            position: relative;
+        }
+
+        .input-icon {
+            position: absolute;
+
+            left: 15px;
+            top: 50%;
+
+            transform:
+                translateY(-50%);
+
+            width: 19px;
+            height: 19px;
+
+            color: #71879a;
+
+            pointer-events: none;
+
+            transition:
+                color .2s ease;
+        }
+
+        .input-wrap:focus-within .input-icon {
+            color: var(--green);
+        }
+
+        .input-icon svg {
+            width: 100%;
+            height: 100%;
+
+            fill: none;
+
+            stroke: currentColor;
+
+            stroke-width: 1.7;
+
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .input-wrap input {
+            width: 100%;
+
+            height: 54px;
+
+            padding:
+                0 48px 0 47px;
+
+            border-radius: 14px;
+
+            border:
+                1px solid
+                rgba(255,255,255,0.09);
+
+            outline: none;
+
+            background:
+                rgba(255,255,255,0.055);
+
+            color: white;
+
+            font-size: 14px;
+
+            transition:
+                border-color .2s ease,
+                background .2s ease,
+                box-shadow .2s ease,
+                transform .2s ease;
+        }
+
+        .input-wrap input::placeholder {
+            color: #637b90;
+        }
+
+        .input-wrap input:focus {
+            border-color:
+                rgba(25,182,122,0.75);
+
+            background:
+                rgba(255,255,255,0.075);
+
+            box-shadow:
+                0 0 0 4px
+                rgba(25,182,122,0.08);
+        }
+
+        .password-toggle {
+            position: absolute;
+
+            right: 13px;
+            top: 50%;
+
+            transform:
+                translateY(-50%);
+
+            width: 31px;
+            height: 31px;
+
+            display: grid;
+
+            place-items: center;
+
+            border: 0;
+
+            background: transparent;
+
+            color: #71879a;
+
+            cursor: pointer;
+
+            border-radius: 8px;
+        }
+
+        .password-toggle:hover {
+            color: var(--green);
+
+            background:
+                rgba(25,182,122,0.08);
+        }
+
+        .password-toggle svg {
+            width: 18px;
+            height: 18px;
+
+            fill: none;
+
+            stroke: currentColor;
+
+            stroke-width: 1.7;
+
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        /* ==========================================
+           OPTIONS
+           ========================================== */
+
+        .form-options {
+            display: flex;
+
+            align-items: center;
+
+            justify-content: space-between;
+
+            gap: 15px;
+
+            margin:
+                2px 0 25px;
+        }
+
+        .remember {
+            display: inline-flex;
+
+            align-items: center;
+
+            gap: 8px;
+
+            color: #879bad;
+
+            font-size: 12px;
+
+            cursor: pointer;
+        }
+
+        .remember input {
+            width: 15px;
+            height: 15px;
+
+            accent-color: var(--green);
+
+            cursor: pointer;
+        }
+
+        .forgot {
+            color: var(--green);
+
+            text-decoration: none;
+
+            font-size: 12px;
+
+            font-weight: 600;
+
+            transition: color .2s ease;
+        }
+
+        .forgot:hover {
+            color: #5ee7b7;
+
+            text-decoration: underline;
+        }
+
+        /* ==========================================
+           LOGIN BUTTON
+           ========================================== */
+
+        .login-btn {
+            width: 100%;
+
+            height: 54px;
+
+            border: 0;
+
+            border-radius: 14px;
+
+            background:
+                linear-gradient(
+                    135deg,
+                    #20c985,
+                    #0f9b68
+                );
+
+            color: white;
+
+            font-size: 14px;
+
+            font-weight: 800;
+
+            letter-spacing: .2px;
+
+            cursor: pointer;
+
+            box-shadow:
+                0 13px 30px
+                rgba(15,155,104,0.22);
+
+            transition:
+                transform .2s ease,
+                box-shadow .2s ease,
+                filter .2s ease;
+        }
+
+        .login-btn:hover {
+            transform: translateY(-2px);
+
+            filter: brightness(1.06);
+
+            box-shadow:
+                0 18px 38px
+                rgba(15,155,104,0.30);
+        }
+
+        .login-btn:active {
+            transform: translateY(0);
+        }
+
+        /* ==========================================
+           SIGNUP
+           ========================================== */
+
+        .signup-text {
+            text-align: center;
+
+            margin-top: 24px;
+
+            color: #71879a;
+
+            font-size: 13px;
+        }
+
+        .signup-text a {
+            color: white;
+
+            font-weight: 700;
+
+            text-decoration: none;
+
+            transition: color .2s ease;
+        }
+
+        .signup-text a:hover {
+            color: var(--green);
+        }
+
+        /* ==========================================
+           SECURITY
+           ========================================== */
+
+        .security-note {
+            display: flex;
+
+            align-items: center;
+
+            justify-content: center;
+
+            gap: 7px;
+
+            margin-top: 27px;
+
+            color: #61798d;
+
+            font-size: 11px;
+        }
+
+        .security-note svg {
+            width: 15px;
+            height: 15px;
+
+            fill: none;
+
+            stroke: currentColor;
+
+            stroke-width: 1.7;
+
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        /* ==========================================
+           RESPONSIVE
+           ========================================== */
+
+        @media (max-width: 900px) {
+
+            body {
+                padding: 15px;
+            }
+
+            .login-page {
+                max-width: 620px;
+
+                grid-template-columns: 1fr;
+
+                min-height: auto;
+
+                border-radius: 24px;
+            }
+
+            .brand-panel {
+                min-height: 480px;
+
+                padding: 35px;
+            }
+
+            .brand-content h1 {
+                font-size: 45px;
+            }
+
+            .login-panel {
+                padding:
+                    40px 32px 45px;
+            }
+        }
+
+        @media (max-width: 520px) {
+
+            body {
+                padding: 9px;
+            }
+
+            .login-page {
+                border-radius: 20px;
+            }
+
+            .brand-panel {
+                min-height: 455px;
+
+                padding: 26px 22px;
+            }
+
+            .slide-status {
+                top: 18px;
+                right: 18px;
+            }
+
+            .logo-box {
+                margin-bottom: 35px;
+            }
+
+            .logo-box img {
+                width: 50px;
+                height: 50px;
+            }
+
+            .logo-text strong {
+                font-size: 21px;
+            }
+
+            .logo-text span {
+                font-size: 9px;
+            }
+
+            .brand-content h1 {
+                font-size: 35px;
+
+                letter-spacing: -1.5px;
+            }
+
+            .brand-content > p {
+                font-size: 13px;
+            }
+
+            .feature-list {
+                grid-template-columns: 1fr;
+
+                gap: 9px;
+
+                margin-top: 22px;
+            }
+
+            .feature {
+                padding: 12px;
+            }
+
+            .feature-icon {
+                width: 32px;
+                height: 32px;
+
+                margin-bottom: 7px;
+            }
+
+            .feature span {
+                font-size: 10px;
+            }
+
+            .slide-dots {
+                bottom: 18px;
+                right: 18px;
+            }
+
+            .login-panel {
+                padding:
+                    30px 20px 36px;
+            }
+
+            .login-heading h2 {
+                font-size: 29px;
+            }
+
+            .form-options {
+                align-items: flex-start;
+            }
+
+            .developer {
+                font-size: 11px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+
+            *,
+            *::before,
+            *::after {
+                scroll-behavior: auto !important;
+                transition: none !important;
+                animation: none !important;
+            }
+
+            .login-slide {
+                transition: none !important;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="login-page">
+
+    <!-- ==========================================
+         LEFT BRAND + SLIDESHOW
+         ========================================== -->
+
+    <section class="brand-panel">
+
+        <!-- 32 IMAGE SLIDESHOW -->
+
+        <div
+            class="login-slideshow"
+            id="loginSlideshow"
+            aria-hidden="true"
+        >
+
+            <div
+                class="login-slide active"
+                data-photo="5902921"
+            ></div>
+
+            <div
+                class="login-slide"
+                data-photo="4968543"
+            ></div>
+
+            <div
+                class="login-slide"
+                data-photo="12591340"
+            ></div>
+
+            <div
+                class="login-slide"
+                data-photo="5942602"
+            ></div>
+
+            <div
+                class="login-slide"
+                data-photo="6962993"
+            ></div>
+
+            <div
+                class="login-slide"
+                data-photo="6693658"
+            ></div>
+
+            <div
+                class="login-slide"
+                data-photo="6963848"
+            ></div>
+
+            <div
+                class="login-slide"
+                data-photo="6694492"
+            ></div>
+
+            <div
+                class="login-slide"
+                data-photo="6693646"
+            ></div>
+
+            <div
+                class="login-slide"
+                data-photo="8296991"
+            ></div>
+
+            <div
+                class="login-slide"
+                data-photo="5900081"
+            ></div>
+
+            <div
+                class="login-slide"
+                data-photo="6771426"
+            ></div>
+
+            <div
+                class="login-slide"
+                data-photo="5466808"
+            ></div>
+
+            <div
+                class="login-slide"
+                data-photo="34862486"
+            ></div>
+
+            <div
+                class="login-slide"
+                data-photo="7111589"
+            ></div>
+
+            <div
+                class="login-slide"
+                data-photo="5900182"
+            ></div>
+
+            <div
+                class="login-slide"
+                data-photo="7054421"
+            ></div>
+
+            <div
+                class="login-slide"
+                data-photo="7680692"
+            ></div>
+
+            <div
+                class="login-slide"
+                data-photo="7735792"
+            ></div>
+
+            <div
+                class="login-slide"
+                data-photo="6927547"
+            ></div>
+
+            <div
+                class="login-slide"
+                data-photo="6694866"
+            ></div>
+
+            <div
+                class="login-slide"
+                data-photo="9052475"
+            ></div>
+
+            <div
+                class="login-slide"
+                data-photo="16282306"
+            ></div>
+
+            <div
+                class="login-slide"
+                data-photo="6927373"
+            ></div>
+
+            <div
+                class="login-slide"
+                data-photo="6694563"
+            ></div>
+
+            <div
+                class="login-slide"
+                data-photo="6694915"
+            ></div>
+
+            <div
+                class="login-slide"
+                data-photo="5466820"
+            ></div>
+
+            <div
+                class="login-slide"
+                data-photo="8970310"
+            ></div>
+
+            <div
+                class="login-slide"
+                data-photo="7735793"
+            ></div>
+
+            <div
+                class="login-slide"
+                data-photo="5900228"
+            ></div>
+
+            <div
+                class="login-slide"
+                data-photo="6694965"
+            ></div>
+
+            <div
+                class="login-slide"
+                data-photo="6613956"
+            ></div>
+
+        </div>
+
+
+        <!-- SLIDESHOW STATUS -->
+
+        <div class="slide-status">
+            <span class="live-dot"></span>
+            <span id="slideCounter">01 / 32</span>
+        </div>
+
+
+        <!-- BRAND CONTENT -->
+
+        <div class="brand-content">
+
+            <div class="logo-box">
+
+                <img
+                    src="{% static 'image/kharchsetu-logo.jpeg' %}"
+                    alt="KharchSetu Logo"
+                >
+
+                <div class="logo-text">
+
+                    <strong>
+                        KharchSetu
+                    </strong>
+
+                    <span>
+                        PERSONAL FINANCE MANAGER
+                    </span>
+
+                </div>
+
+            </div>
+
+
+            <h1>
+                Know where<br>
+                your <span>money</span> goes.
+            </h1>
+
+
+            <p>
+                Manage your income, expenses and financial records
+                from one simple and secure place.
+            </p>
+
+
+            <div class="feature-list">
+
+                <!-- FEATURE 1 -->
+
+                <div class="feature">
+
+                    <div class="feature-icon">
+
+                        <svg viewBox="0 0 24 24">
+
+                            <path d="M12 3v18"></path>
+
+                            <path
+                                d="M17 7.5c0-1.7-2.2-3-5-3s-5 1.3-5 3 2.2 3 5 3 5 1.3 5 3-2.2 3-5 3-5-1.3-5-3"
+                            ></path>
+
+                        </svg>
+
+                    </div>
+
+                    <strong>
+                        Track Money
+                    </strong>
+
+                    <span>
+                        Keep income and expenses organized.
+                    </span>
+
+                </div>
+
+
+                <!-- FEATURE 2 -->
+
+                <div class="feature">
+
+                    <div class="feature-icon">
+
+                        <svg viewBox="0 0 24 24">
+
+                            <path d="M4 19V5"></path>
+
+                            <path d="M4 19h16"></path>
+
+                            <path
+                                d="M7 15l4-4 3 2 5-6"
+                            ></path>
+
+                        </svg>
+
+                    </div>
+
+                    <strong>
+                        Understand Spending
+                    </strong>
+
+                    <span>
+                        See where your money is going.
+                    </span>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- DEVELOPER -->
+
+        <div class="developer">
+
+            KharchSetu •
+            <strong>
+                Developed by Subhash
+            </strong>
+
+        </div>
+
+
+        <!-- SLIDE DOTS -->
+
+        <div
+            class="slide-dots"
+            id="slideDots"
+        ></div>
+
+    </section>
+
+
+    <!-- ==========================================
+         RIGHT LOGIN AREA
+         ========================================== -->
+
+    <section class="login-panel">
+
+        <div class="login-card">
+
+            <div class="login-heading">
+
+                <div class="small-title">
+                    Welcome Back
+                </div>
+
+                <h2>
+                    Sign in to KharchSetu
+                </h2>
+
+                <p>
+                    Enter your account details to continue.
+                </p>
+
+            </div>
+
+
+            {% if error %}
+
+            <div class="error-message">
+
+                <svg viewBox="0 0 24 24">
+
+                    <circle
+                        cx="12"
+                        cy="12"
+                        r="9"
+                    ></circle>
+
+                    <path
+                        d="M12 8v5"
+                    ></path>
+
+                    <path
+                        d="M12 16h.01"
+                    ></path>
+
+                </svg>
+
+                <span>
+                    {{ error }}
+                </span>
+
+            </div>
+
+            {% endif %}
+
+
+            <form method="POST">
+
+                {% csrf_token %}
+
+
+                <!-- USERNAME -->
+
+                <div class="form-group">
+
+                    <label for="username">
+                        Username
+                    </label>
+
+                    <div class="input-wrap">
+
+                        <div class="input-icon">
+
+                            <svg viewBox="0 0 24 24">
+
+                                <circle
+                                    cx="12"
+                                    cy="8"
+                                    r="3.5"
+                                ></circle>
+
+                                <path
+                                    d="M5 20c.8-3.2 3.1-5 7-5s6.2 1.8 7 5"
+                                ></path>
+
+                            </svg>
+
+                        </div>
+
+
+                        <input
+                            type="text"
+                            id="username"
+                            name="username"
+                            placeholder="Enter your username"
+                            autocomplete="username"
+                            required
+                        >
+
+                    </div>
+
+                </div>
+
+
+                <!-- PASSWORD -->
+
+                <div class="form-group">
+
+                    <label for="password">
+                        Password
+                    </label>
+
+                    <div class="input-wrap">
+
+                        <div class="input-icon">
+
+                            <svg viewBox="0 0 24 24">
+
+                                <rect
+                                    x="5"
+                                    y="10"
+                                    width="14"
+                                    height="10"
+                                    rx="2"
+                                ></rect>
+
+                                <path
+                                    d="M8 10V7a4 4 0 0 1 8 0v3"
+                                ></path>
+
+                            </svg>
+
+                        </div>
+
+
+                        <input
+                            type="password"
+                            id="password"
+                            name="password"
+                            placeholder="Enter your password"
+                            autocomplete="current-password"
+                            required
+                        >
+
+
+                        <button
+                            type="button"
+                            class="password-toggle"
+                            id="passwordToggle"
+                            aria-label="Show password"
+                        >
+
+                            <svg
+                                id="eyeIcon"
+                                viewBox="0 0 24 24"
+                            >
+
+                                <path
+                                    d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z"
+                                ></path>
+
+                                <circle
+                                    cx="12"
+                                    cy="12"
+                                    r="2.5"
+                                ></circle>
+
+                            </svg>
+
+                        </button>
+
+                    </div>
+
+                </div>
+
+
+                <!-- OPTIONS -->
+
+                <div class="form-options">
+
+                    <label class="remember">
+
+                        <input
+                            type="checkbox"
+                            name="remember"
+                        >
+
+                        <span>
+                            Remember me
+                        </span>
+
+                    </label>
+
+
+                    <a
+                        href="{% url 'forgot_password' %}"
+                        class="forgot"
+                    >
+                        Forgot Password?
+                    </a>
+
+                </div>
+
+
+                <!-- LOGIN -->
+
+                <button
+                    type="submit"
+                    class="login-btn"
+                >
+                    Sign In
+                </button>
+
+            </form>
+
+
+            <!-- SIGNUP -->
+
+            <div class="signup-text">
+
+                Don't have an account?
+
+                <a href="{% url 'signup' %}">
+                    Create Account
+                </a>
+
+            </div>
+
+
+            <!-- SECURITY -->
+
+            <div class="security-note">
+
+                <svg viewBox="0 0 24 24">
+
+                    <rect
+                        x="5"
+                        y="10"
+                        width="14"
+                        height="10"
+                        rx="2"
+                    ></rect>
+
+                    <path
+                        d="M8 10V7a4 4 0 0 1 8 0v3"
+                    ></path>
+
+                </svg>
+
+                Secure account authentication
+
+            </div>
+
+        </div>
+
+    </section>
+
+</div>
+
+
+<script>
+
+    /* =====================================================
+       KHARCHSETU LOGIN SLIDESHOW
+       32 PEXELS IMAGES
+       AUTO CHANGE EVERY 6 SECONDS
+       ===================================================== */
+
+    (function () {
+
+        const slides =
+            Array.from(
+                document.querySelectorAll(".login-slide")
+            );
+
+        const dotsContainer =
+            document.getElementById("slideDots");
+
+        const counter =
+            document.getElementById("slideCounter");
+
+        if (!slides.length) {
+            return;
+        }
+
+
+        let current = 0;
+
+        let timer = null;
+
+        const interval = 6000;
+
+
+        /* ---------------------------------------------
+           LOAD IMAGE URLs
+           --------------------------------------------- */
+
+        slides.forEach(function (slide) {
+
+            const photoId =
+                slide.dataset.photo;
+
+            const imageUrl =
+                "https://images.pexels.com/photos/" +
+                photoId +
+                "/pexels-photo-" +
+                photoId +
+                ".jpeg?auto=compress&cs=tinysrgb&w=1800";
+
+            slide.style.backgroundImage =
+                'url("' + imageUrl + '")';
+
+            /*
+             * Preload image
+             * so next slide appears smoothly.
+             */
+
+            const preload =
+                new Image();
+
+            preload.src =
+                imageUrl;
+
+        });
+
+
+        /* ---------------------------------------------
+           CREATE DOTS
+           --------------------------------------------- */
+
+        slides.forEach(function (_, index) {
+
+            const dot =
+                document.createElement("button");
+
+            dot.type = "button";
+
+            dot.className =
+                "slide-dot";
+
+            dot.setAttribute(
+                "aria-label",
+                "Show slide " + (index + 1)
+            );
+
+            dot.addEventListener(
+                "click",
+                function () {
+
+                    showSlide(
+                        index,
+                        true
+                    );
+
+                }
+            );
+
+            dotsContainer.appendChild(dot);
+
+        });
+
+
+        /* ---------------------------------------------
+           SHOW SLIDE
+           --------------------------------------------- */
+
+        function showSlide(
+            index,
+            resetTimer
+        ) {
+
+            current =
+                (index + slides.length)
+                % slides.length;
+
+
+            slides.forEach(
+                function (slide, i) {
+
+                    slide.classList.toggle(
+                        "active",
+                        i === current
+                    );
+
+                }
+            );
+
+
+            const dots =
+                dotsContainer.querySelectorAll(
+                    ".slide-dot"
+                );
+
+
+            dots.forEach(
+                function (dot, i) {
+
+                    dot.classList.toggle(
+                        "active",
+                        i === current
+                    );
+
+                }
+            );
+
+
+            if (counter) {
+
+                counter.textContent =
+                    String(current + 1)
+                        .padStart(2, "0")
+                    +
+                    " / "
+                    +
+                    String(slides.length)
+                        .padStart(2, "0");
+
+            }
+
+
+            if (resetTimer) {
+
+                startSlideshow();
+
+            }
+
+        }
+
+
+        /* ---------------------------------------------
+           NEXT
+           --------------------------------------------- */
+
+        function nextSlide() {
+
+            showSlide(
+                current + 1,
+                false
+            );
+
+        }
+
+
+        /* ---------------------------------------------
+           START
+           --------------------------------------------- */
+
+        function startSlideshow() {
+
+            clearInterval(timer);
+
+            timer =
+                setInterval(
+                    function () {
+
+                        nextSlide();
+
+                    },
+                    interval
+                );
+
+        }
+
+
+        /* ---------------------------------------------
+           INITIALIZE
+           --------------------------------------------- */
+
+        showSlide(
+            0,
+            false
+        );
+
+
+        /*
+         * Start automatically after page load.
+         */
+
+        setTimeout(
+            function () {
+
+                startSlideshow();
+
+            },
+            700
+        );
+
+
+    })();
+
+
+    /* =====================================================
+       SHOW / HIDE PASSWORD
+       ===================================================== */
+
+    const passwordInput =
+        document.getElementById("password");
+
+    const passwordToggle =
+        document.getElementById("passwordToggle");
+
+    const eyeIcon =
+        document.getElementById("eyeIcon");
+
+
+    if (
+        passwordToggle &&
+        passwordInput
+    ) {
+
+        passwordToggle.addEventListener(
+            "click",
+            function () {
+
+                if (
+                    passwordInput.type ===
+                    "password"
+                ) {
+
+                    passwordInput.type =
+                        "text";
+
+                    passwordToggle.setAttribute(
+                        "aria-label",
+                        "Hide password"
+                    );
+
+                    eyeIcon.innerHTML = `
+
+                        <path d="M3 3l18 18"></path>
+
+                        <path
+                            d="M10.6 10.6a2 2 0 0 0 2.8 2.8"
+                        ></path>
+
+                        <path
+                            d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6 0 9.5 7 9.5 7a17 17 0 0 1-3.1 3.9"
+                        ></path>
+
+                        <path
+                            d="M6.1 6.1C3.8 7.7 2.5 12 2.5 12s3.5 6 9.5 6c1.5 0 2.8-.3 4-.9"
+                        ></path>
+
+                    `;
+
+                } else {
+
+                    passwordInput.type =
+                        "password";
+
+                    passwordToggle.setAttribute(
+                        "aria-label",
+                        "Show password"
+                    );
+
+                    eyeIcon.innerHTML = `
+
+                        <path
+                            d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z"
+                        ></path>
+
+                        <circle
+                            cx="12"
+                            cy="12"
+                            r="2.5"
+                        ></circle>
+
+                    `;
+
+                }
+
+            }
+        );
+
+    }
+
+</script>
+
+</body>
+</html>

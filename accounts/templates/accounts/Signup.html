@@ -1,0 +1,832 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Sign Up | KharchSetu</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --navy: #071a2d;
+            --navy2: #0b2944;
+            --green: #19b67a;
+            --green2: #0f9b68;
+            --white: #ffffff;
+            --muted: #8ea2b7;
+            --input: rgba(255,255,255,0.055);
+            --border: rgba(255,255,255,0.10);
+            --error: #ff7777;
+        }
+
+        body {
+            min-height: 100vh;
+            font-family:
+                Inter,
+                system-ui,
+                -apple-system,
+                BlinkMacSystemFont,
+                "Segoe UI",
+                sans-serif;
+
+            color: var(--white);
+
+            background:
+                radial-gradient(
+                    circle at 10% 10%,
+                    rgba(25,182,122,0.16),
+                    transparent 32%
+                ),
+                radial-gradient(
+                    circle at 90% 90%,
+                    rgba(40,90,180,0.16),
+                    transparent 30%
+                ),
+                linear-gradient(
+                    135deg,
+                    #04111f,
+                    #071a2d 50%,
+                    #09243a
+                );
+
+            display: flex;
+            justify-content: center;
+            align-items: center;
+
+            padding: 25px 16px;
+        }
+
+        .signup-page {
+            width: 100%;
+            max-width: 1120px;
+
+            display: grid;
+            grid-template-columns: 0.9fr 1.1fr;
+
+            background: rgba(7,26,45,0.80);
+
+            border: 1px solid var(--border);
+
+            border-radius: 28px;
+
+            overflow: hidden;
+
+            box-shadow:
+                0 35px 90px rgba(0,0,0,0.45);
+
+            backdrop-filter: blur(22px);
+            -webkit-backdrop-filter: blur(22px);
+        }
+
+        /* =========================
+           LEFT BRAND SECTION
+        ========================= */
+
+        .brand-section {
+            padding: 50px;
+
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+
+            background:
+                linear-gradient(
+                    145deg,
+                    rgba(25,182,122,0.14),
+                    rgba(7,26,45,0.15)
+                );
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 13px;
+
+            margin-bottom: 55px;
+        }
+
+        .logo img {
+            width: 58px;
+            height: 58px;
+
+            object-fit: cover;
+
+            border-radius: 15px;
+
+            background: white;
+
+            box-shadow:
+                0 12px 28px rgba(0,0,0,0.25);
+        }
+
+        .logo-text strong {
+            display: block;
+
+            font-size: 24px;
+        }
+
+        .logo-text span {
+            display: block;
+
+            margin-top: 4px;
+
+            font-size: 11px;
+
+            letter-spacing: 1px;
+
+            color: var(--muted);
+        }
+
+        .brand-content h1 {
+            font-size: 48px;
+
+            line-height: 1.08;
+
+            letter-spacing: -2px;
+
+            margin-bottom: 20px;
+        }
+
+        .brand-content h1 span {
+            color: var(--green);
+        }
+
+        .brand-content p {
+            max-width: 420px;
+
+            color: #aebfd0;
+
+            font-size: 15px;
+
+            line-height: 1.7;
+        }
+
+        .benefits {
+            margin-top: 35px;
+
+            display: grid;
+
+            gap: 13px;
+        }
+
+        .benefit {
+            display: flex;
+            align-items: center;
+            gap: 13px;
+
+            padding: 13px 15px;
+
+            border-radius: 13px;
+
+            background: rgba(255,255,255,0.035);
+
+            border: 1px solid rgba(255,255,255,0.06);
+        }
+
+        .benefit-icon {
+            width: 36px;
+            height: 36px;
+
+            flex: 0 0 36px;
+
+            display: grid;
+            place-items: center;
+
+            color: var(--green);
+
+            background:
+                rgba(25,182,122,0.10);
+
+            border-radius: 10px;
+        }
+
+        .benefit-icon svg {
+            width: 19px;
+            height: 19px;
+
+            fill: none;
+
+            stroke: currentColor;
+
+            stroke-width: 1.8;
+
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .benefit strong {
+            display: block;
+
+            font-size: 13px;
+
+            margin-bottom: 3px;
+        }
+
+        .benefit span {
+            font-size: 11px;
+
+            color: var(--muted);
+        }
+
+        .developer {
+            margin-top: 35px;
+
+            color: #71879a;
+
+            font-size: 12px;
+        }
+
+        .developer strong {
+            color: #b7c7d5;
+        }
+
+        /* =========================
+           FORM SECTION
+        ========================= */
+
+        .form-section {
+            padding: 45px 50px;
+
+            background:
+                rgba(255,255,255,0.025);
+        }
+
+        .form-header {
+            margin-bottom: 27px;
+        }
+
+        .form-header small {
+            display: block;
+
+            color: var(--green);
+
+            font-size: 11px;
+
+            font-weight: 800;
+
+            text-transform: uppercase;
+
+            letter-spacing: 1.5px;
+
+            margin-bottom: 8px;
+        }
+
+        .form-header h2 {
+            font-size: 32px;
+
+            letter-spacing: -1px;
+
+            margin-bottom: 7px;
+        }
+
+        .form-header p {
+            color: var(--muted);
+
+            font-size: 13px;
+
+            line-height: 1.5;
+        }
+
+        /* Django errors */
+
+        .error-box {
+            padding: 13px 15px;
+
+            margin-bottom: 20px;
+
+            border-radius: 12px;
+
+            background:
+                rgba(255,100,100,0.08);
+
+            border: 1px solid
+                rgba(255,100,100,0.22);
+
+            color: #ffd0d0;
+
+            font-size: 12px;
+
+            line-height: 1.5;
+        }
+
+        .error-box ul {
+            margin-left: 18px;
+        }
+
+        /* Django generated form */
+
+        form p {
+            margin-bottom: 15px;
+        }
+
+        form label {
+            display: block;
+
+            color: #d9e3eb;
+
+            font-size: 12px;
+
+            font-weight: 650;
+
+            margin-bottom: 7px;
+        }
+
+        form input,
+        form select,
+        form textarea {
+            width: 100%;
+
+            min-height: 48px;
+
+            padding: 12px 14px;
+
+            border-radius: 11px;
+
+            border: 1px solid
+                rgba(255,255,255,0.09);
+
+            outline: none;
+
+            background: var(--input);
+
+            color: white;
+
+            font-family: inherit;
+
+            font-size: 13px;
+
+            transition:
+                border-color .2s ease,
+                background .2s ease,
+                box-shadow .2s ease;
+        }
+
+        form input:focus,
+        form select:focus,
+        form textarea:focus {
+            border-color:
+                rgba(25,182,122,0.75);
+
+            background:
+                rgba(255,255,255,0.075);
+
+            box-shadow:
+                0 0 0 4px
+                rgba(25,182,122,0.07);
+        }
+
+        form input::placeholder,
+        form textarea::placeholder {
+            color: #647c90;
+        }
+
+        form select {
+            cursor: pointer;
+        }
+
+        form select option {
+            color: #111827;
+
+            background: white;
+        }
+
+        form textarea {
+            resize: vertical;
+
+            min-height: 90px;
+        }
+
+        /* Django help text */
+
+        .helptext {
+            display: block;
+
+            margin-top: 5px;
+
+            color: #667d91;
+
+            font-size: 10px;
+
+            line-height: 1.45;
+        }
+
+        /* Django field errors */
+
+        .errorlist {
+            list-style: none;
+
+            margin: 5px 0 0;
+
+            padding: 0;
+
+            color: var(--error);
+
+            font-size: 11px;
+
+            line-height: 1.4;
+        }
+
+        /* Submit */
+
+        .signup-btn {
+            width: 100%;
+
+            height: 52px;
+
+            margin-top: 7px;
+
+            border: 0;
+
+            border-radius: 12px;
+
+            color: white;
+
+            background:
+                linear-gradient(
+                    135deg,
+                    #20c985,
+                    #0f9b68
+                );
+
+            font-size: 14px;
+
+            font-weight: 800;
+
+            cursor: pointer;
+
+            box-shadow:
+                0 13px 28px
+                rgba(15,155,104,0.20);
+
+            transition:
+                transform .2s ease,
+                box-shadow .2s ease,
+                filter .2s ease;
+        }
+
+        .signup-btn:hover {
+            transform: translateY(-2px);
+
+            filter: brightness(1.05);
+
+            box-shadow:
+                0 17px 34px
+                rgba(15,155,104,0.28);
+        }
+
+        .signup-btn:active {
+            transform: translateY(0);
+        }
+
+        .login-link {
+            text-align: center;
+
+            margin-top: 20px;
+
+            color: #71879a;
+
+            font-size: 12px;
+        }
+
+        .login-link a {
+            color: var(--green);
+
+            text-decoration: none;
+
+            font-weight: 700;
+        }
+
+        .login-link a:hover {
+            text-decoration: underline;
+        }
+
+        .security {
+            display: flex;
+
+            align-items: center;
+
+            justify-content: center;
+
+            gap: 6px;
+
+            margin-top: 20px;
+
+            color: #60788c;
+
+            font-size: 10px;
+        }
+
+        .security svg {
+            width: 14px;
+            height: 14px;
+
+            fill: none;
+
+            stroke: currentColor;
+
+            stroke-width: 1.7;
+
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        /* =========================
+           RESPONSIVE
+        ========================= */
+
+        @media (max-width: 900px) {
+
+            .signup-page {
+                max-width: 600px;
+
+                grid-template-columns: 1fr;
+            }
+
+            .brand-section {
+                padding: 35px;
+
+                min-height: 380px;
+            }
+
+            .brand-content h1 {
+                font-size: 40px;
+            }
+
+            .form-section {
+                padding: 35px;
+            }
+        }
+
+        @media (max-width: 520px) {
+
+            body {
+                padding: 10px;
+            }
+
+            .signup-page {
+                border-radius: 20px;
+            }
+
+            .brand-section {
+                padding: 27px 21px;
+            }
+
+            .form-section {
+                padding: 28px 20px 32px;
+            }
+
+            .logo {
+                margin-bottom: 35px;
+            }
+
+            .logo img {
+                width: 50px;
+                height: 50px;
+            }
+
+            .logo-text strong {
+                font-size: 21px;
+            }
+
+            .brand-content h1 {
+                font-size: 33px;
+
+                letter-spacing: -1.2px;
+            }
+
+            .form-header h2 {
+                font-size: 28px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="signup-page">
+
+    <!-- =========================
+         BRAND SIDE
+    ========================== -->
+
+    <section class="brand-section">
+
+        <div>
+
+            <div class="logo">
+
+                <img
+                    src="{% static 'image/kharchsetu-logo.jpeg' %}"
+                    alt="KharchSetu Logo"
+                >
+
+                <div class="logo-text">
+
+                    <strong>
+                        KharchSetu
+                    </strong>
+
+                    <span>
+                        PERSONAL FINANCE MANAGER
+                    </span>
+
+                </div>
+
+            </div>
+
+
+            <div class="brand-content">
+
+                <h1>
+                    Start managing<br>
+                    your <span>money</span> better.
+                </h1>
+
+                <p>
+                    Create your KharchSetu account and keep
+                    your income, expenses and financial records
+                    organized in one place.
+                </p>
+
+
+                <div class="benefits">
+
+                    <div class="benefit">
+
+                        <div class="benefit-icon">
+
+                            <svg viewBox="0 0 24 24">
+                                <path d="M12 3v18"></path>
+                                <path d="M17 7.5c0-1.7-2.2-3-5-3s-5 1.3-5 3 2.2 3 5 3 5 1.3 5 3-2.2 3-5 3-5-1.3-5-3"></path>
+                            </svg>
+
+                        </div>
+
+                        <div>
+                            <strong>
+                                Track your finances
+                            </strong>
+
+                            <span>
+                                Record income and expenses easily.
+                            </span>
+                        </div>
+
+                    </div>
+
+
+                    <div class="benefit">
+
+                        <div class="benefit-icon">
+
+                            <svg viewBox="0 0 24 24">
+                                <path d="M4 19V5"></path>
+                                <path d="M4 19h16"></path>
+                                <path d="M7 15l4-4 3 2 5-6"></path>
+                            </svg>
+
+                        </div>
+
+                        <div>
+                            <strong>
+                                Understand your spending
+                            </strong>
+
+                            <span>
+                                Make better decisions with clear records.
+                            </span>
+                        </div>
+
+                    </div>
+
+
+                    <div class="benefit">
+
+                        <div class="benefit-icon">
+
+                            <svg viewBox="0 0 24 24">
+                                <path d="M5 12l4 4L19 6"></path>
+                            </svg>
+
+                        </div>
+
+                        <div>
+                            <strong>
+                                Stay organized
+                            </strong>
+
+                            <span>
+                                Keep your financial information together.
+                            </span>
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div class="developer">
+            KharchSetu • <strong>Developed by Subhash</strong>
+        </div>
+
+    </section>
+
+
+    <!-- =========================
+         SIGNUP FORM
+    ========================== -->
+
+    <section class="form-section">
+
+        <div class="form-header">
+
+            <small>
+                Get Started
+            </small>
+
+            <h2>
+                Create your account
+            </h2>
+
+            <p>
+                Fill in your details to start using KharchSetu.
+            </p>
+
+        </div>
+
+
+        {% if form.non_field_errors %}
+
+        <div class="error-box">
+            {{ form.non_field_errors }}
+        </div>
+
+        {% endif %}
+
+
+        <form method="POST">
+
+            {% csrf_token %}
+
+            {{ form.as_p }}
+
+
+            <button
+                type="submit"
+                class="signup-btn"
+            >
+                Create Account
+            </button>
+
+        </form>
+
+
+        <div class="login-link">
+
+            Already have an account?
+
+            <a href="{% url 'login' %}">
+                Login
+            </a>
+
+        </div>
+
+
+        <div class="security">
+
+            <svg viewBox="0 0 24 24">
+                <rect
+                    x="5"
+                    y="10"
+                    width="14"
+                    height="10"
+                    rx="2"
+                ></rect>
+
+                <path
+                    d="M8 10V7a4 4 0 0 1 8 0v3"
+                ></path>
+            </svg>
+
+            Your account information is protected.
+
+        </div>
+
+    </section>
+
+</div>
+
+</body>
+</html>

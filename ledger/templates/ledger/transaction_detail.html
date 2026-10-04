@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Transaction Details | KharchSetu</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f7fb;
+            color: #172033;
+        }
+
+        .header {
+            background: #0b1f3a;
+            color: white;
+            padding: 18px 25px;
+        }
+
+        .logo {
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .subtitle {
+            font-size: 13px;
+            opacity: 0.8;
+            margin-top: 3px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 35px auto;
+            padding: 0 20px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 28px;
+            box-shadow: 0 6px 22px rgba(0, 0, 0, 0.07);
+        }
+
+        .title {
+            font-size: 27px;
+            margin-bottom: 8px;
+        }
+
+        .subtitle-text {
+            color: #667085;
+            margin-bottom: 25px;
+        }
+
+        .amount {
+            font-size: 32px;
+            font-weight: bold;
+            margin-bottom: 25px;
+        }
+
+        .income {
+            color: #138a52;
+        }
+
+        .expense {
+            color: #d64545;
+        }
+
+        .details {
+            border-top: 1px solid #eaecf0;
+        }
+
+        .row {
+            display: flex;
+            justify-content: space-between;
+            gap: 20px;
+            padding: 16px 0;
+            border-bottom: 1px solid #eaecf0;
+        }
+
+        .label {
+            color: #667085;
+            font-size: 14px;
+        }
+
+        .value {
+            text-align: right;
+            font-weight: 600;
+            word-break: break-word;
+        }
+
+        .receipt {
+            margin-top: 25px;
+        }
+
+        .receipt img {
+            width: 100%;
+            max-height: 450px;
+            object-fit: contain;
+            border-radius: 10px;
+            border: 1px solid #eaecf0;
+            margin-top: 12px;
+        }
+
+        .back-btn {
+            display: inline-block;
+            margin-top: 25px;
+            text-decoration: none;
+            background: #0b1f3a;
+            color: white;
+            padding: 11px 18px;
+            border-radius: 8px;
+        }
+
+        @media (max-width: 600px) {
+
+            .container {
+                margin: 20px auto;
+                padding: 0 14px;
+            }
+
+            .card {
+                padding: 20px;
+            }
+
+            .title {
+                font-size: 23px;
+            }
+
+            .amount {
+                font-size: 28px;
+            }
+
+            .row {
+                flex-direction: column;
+                gap: 6px;
+            }
+
+            .value {
+                text-align: left;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header class="header">
+    <div class="logo">KharchSetu</div>
+    <div class="subtitle">Personal Finance Manager</div>
+</header>
+
+
+<main class="container">
+
+    <div class="card">
+
+        <h1 class="title">
+            Transaction Details
+        </h1>
+
+        <p class="subtitle-text">
+            Complete information about this transaction
+        </p>
+
+
+        {% if transaction.transaction_type == "Income" %}
+
+            <div class="amount income">
+                + ₹{{ transaction.amount }}
+            </div>
+
+        {% else %}
+
+            <div class="amount expense">
+                - ₹{{ transaction.amount }}
+            </div>
+
+        {% endif %}
+
+
+        <div class="details">
+
+            <div class="row">
+                <span class="label">Transaction Type</span>
+
+                <span class="value">
+                    {{ transaction.transaction_type }}
+                </span>
+            </div>
+
+
+            <div class="row">
+                <span class="label">Date</span>
+
+                <span class="value">
+                    {{ transaction.date|date:"d M Y" }}
+                </span>
+            </div>
+
+
+            {% if transaction.transaction_type == "Income" %}
+
+                <div class="row">
+                    <span class="label">Income Type</span>
+
+                    <span class="value">
+                        {% if transaction.income_type %}
+                            {{ transaction.income_type }}
+                        {% else %}
+                            —
+                        {% endif %}
+                    </span>
+                </div>
+
+            {% else %}
+
+                <div class="row">
+                    <span class="label">Category</span>
+
+                    <span class="value">
+                        {% if transaction.category %}
+                            {{ transaction.category }}
+                        {% else %}
+                            —
+                        {% endif %}
+                    </span>
+                </div>
+
+            {% endif %}
+
+
+            <div class="row">
+                <span class="label">Payment Mode</span>
+
+                <span class="value">
+                    {% if transaction.payment_mode %}
+                        {{ transaction.payment_mode }}
+                    {% else %}
+                        —
+                    {% endif %}
+                </span>
+            </div>
+
+
+            {% if transaction.payment_app %}
+
+                <div class="row">
+                    <span class="label">Payment App</span>
+
+                    <span class="value">
+                        {{ transaction.payment_app }}
+                    </span>
+                </div>
+
+            {% endif %}
+
+
+            {% if transaction.transaction_id %}
+
+                <div class="row">
+                    <span class="label">Transaction ID</span>
+
+                    <span class="value">
+                        {{ transaction.transaction_id }}
+                    </span>
+                </div>
+
+            {% endif %}
+
+
+            <div class="row">
+                <span class="label">Description</span>
+
+                <span class="value">
+                    {% if transaction.description %}
+                        {{ transaction.description }}
+                    {% else %}
+                        —
+                    {% endif %}
+                </span>
+            </div>
+
+        </div>
+
+
+        {% if transaction.receipt %}
+
+            <div class="receipt">
+
+                <strong>Receipt / Bill</strong>
+
+                <img
+                    src="{{ transaction.receipt.url }}"
+                    alt="Transaction Receipt"
+                >
+
+            </div>
+
+        {% endif %}
+
+
+        <a href="{% url 'ledger' %}" class="back-btn">
+            ← Back to Ledger
+        </a>
+
+    </div>
+
+</main>
+
+</body>
+</html>

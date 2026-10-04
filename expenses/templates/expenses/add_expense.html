@@ -1,0 +1,874 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Add Expense | KharchSetu</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        :root {
+            --navy: #0b1f3a;
+            --navy-light: #16365f;
+            --red: #e05252;
+            --red-dark: #c83f3f;
+            --red-soft: #fff3f3;
+            --bg: #f3f7fb;
+            --text: #172b4d;
+            --muted: #737b87;
+            --border: #dce3eb;
+            --white: #ffffff;
+            --danger: #d93025;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background:
+                radial-gradient(
+                    circle at top right,
+                    rgba(224, 82, 82, 0.10),
+                    transparent 30%
+                ),
+                linear-gradient(
+                    135deg,
+                    #f8fbff 0%,
+                    #eef4f8 100%
+                );
+            font-family: Arial, Helvetica, sans-serif;
+            color: var(--text);
+        }
+
+        /* ================= TOP BAR ================= */
+
+        .topbar {
+            width: 100%;
+            background: rgba(255,255,255,0.95);
+            border-bottom: 1px solid #e3e9ef;
+            box-shadow: 0 4px 18px rgba(11,31,58,0.05);
+        }
+
+        .topbar-inner {
+            max-width: 1100px;
+            margin: auto;
+            padding: 15px 22px;
+
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+
+            gap: 15px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+
+            text-decoration: none;
+            color: var(--navy);
+        }
+
+        .brand-logo {
+            width: 42px;
+            height: 42px;
+
+            object-fit: cover;
+            border-radius: 11px;
+
+            box-shadow:
+                0 5px 14px rgba(11,31,58,0.14);
+        }
+
+        .brand-text {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .brand-name {
+            font-size: 20px;
+            font-weight: 800;
+            letter-spacing: -0.4px;
+        }
+
+        .brand-subtitle {
+            font-size: 11px;
+            color: var(--muted);
+            margin-top: 2px;
+        }
+
+        .dashboard-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+
+            padding: 10px 16px;
+
+            border-radius: 10px;
+
+            background: #eef3f8;
+            color: var(--navy);
+
+            text-decoration: none;
+
+            font-size: 13px;
+            font-weight: 700;
+
+            transition: 0.2s ease;
+        }
+
+        .dashboard-btn:hover {
+            background: #dfe9f2;
+            transform: translateY(-1px);
+        }
+
+        /* ================= PAGE ================= */
+
+        .page {
+            width: 100%;
+            padding: 42px 18px 30px;
+        }
+
+        .main-card {
+            max-width: 760px;
+            margin: auto;
+
+            background: rgba(255,255,255,0.97);
+
+            border: 1px solid rgba(220,227,235,0.95);
+
+            border-radius: 24px;
+
+            box-shadow:
+                0 18px 55px rgba(11,31,58,0.10);
+
+            overflow: hidden;
+
+            position: relative;
+        }
+
+        /* ================= WATERMARK ================= */
+
+        .main-card::after {
+            content: "";
+
+            position: absolute;
+            inset: 0;
+
+            background-image:
+                url("{% static 'image/kharchsetu-logo.jpeg' %}");
+
+            background-repeat: no-repeat;
+            background-position: center;
+            background-size: 470px auto;
+
+            opacity: 0.025;
+
+            pointer-events: none;
+        }
+
+        .main-card > * {
+            position: relative;
+            z-index: 2;
+        }
+
+        /* ================= HERO ================= */
+
+        .hero {
+            padding: 32px 34px 29px;
+
+            background:
+                linear-gradient(
+                    135deg,
+                    #0b1f3a 0%,
+                    #16365f 62%,
+                    #743b48 100%
+                );
+
+            color: white;
+
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero::before {
+            content: "";
+
+            position: absolute;
+
+            width: 210px;
+            height: 210px;
+
+            border-radius: 50%;
+
+            background:
+                rgba(255,255,255,0.055);
+
+            right: -70px;
+            top: -90px;
+        }
+
+        .hero::after {
+            content: "";
+
+            position: absolute;
+
+            width: 110px;
+            height: 110px;
+
+            border-radius: 50%;
+
+            border: 1px solid rgba(255,255,255,0.08);
+
+            right: 70px;
+            bottom: -70px;
+        }
+
+        .hero-content {
+            position: relative;
+            z-index: 2;
+        }
+
+        .expense-icon {
+            width: 55px;
+            height: 55px;
+
+            border-radius: 16px;
+
+            display: flex;
+            align-items: center;
+            justify-content: center;
+
+            background:
+                rgba(255,255,255,0.13);
+
+            border:
+                1px solid rgba(255,255,255,0.20);
+
+            margin-bottom: 17px;
+        }
+
+        .expense-icon svg {
+            width: 29px;
+            height: 29px;
+        }
+
+        .hero h1 {
+            margin: 0;
+
+            font-size: 29px;
+
+            letter-spacing: -0.7px;
+        }
+
+        .hero p {
+            margin: 8px 0 0;
+
+            color:
+                rgba(255,255,255,0.78);
+
+            font-size: 14px;
+
+            line-height: 1.6;
+        }
+
+        /* ================= FORM AREA ================= */
+
+        .form-area {
+            padding: 34px;
+        }
+
+        .form-title {
+            font-size: 16px;
+            font-weight: 800;
+
+            color: var(--navy);
+
+            margin-bottom: 23px;
+        }
+
+        .field {
+            margin-bottom: 21px;
+        }
+
+        label {
+            display: block;
+
+            margin-bottom: 8px;
+
+            color: #26364d;
+
+            font-size: 13px;
+
+            font-weight: 700;
+        }
+
+        input,
+        select,
+        textarea {
+            width: 100%;
+
+            border: 1px solid var(--border);
+
+            background: #fbfcfe;
+
+            color: #172b4d;
+
+            border-radius: 12px;
+
+            padding: 13px 14px;
+
+            font-size: 14px;
+
+            font-family: inherit;
+
+            outline: none;
+
+            transition:
+                0.2s ease;
+        }
+
+        input {
+            min-height: 48px;
+        }
+
+        select {
+            min-height: 48px;
+            cursor: pointer;
+        }
+
+        textarea {
+            min-height: 105px;
+
+            resize: vertical;
+
+            line-height: 1.5;
+        }
+
+        input:hover,
+        select:hover,
+        textarea:hover {
+            border-color: #b8c5d2;
+            background: white;
+        }
+
+        input:focus,
+        select:focus,
+        textarea:focus {
+            border-color: var(--red);
+
+            background: white;
+
+            box-shadow:
+                0 0 0 4px rgba(224,82,82,0.10);
+        }
+
+        input::placeholder,
+        textarea::placeholder {
+            color: #a0a9b5;
+        }
+
+        /* ================= CATEGORY ================= */
+
+        .category-actions {
+            margin-top: 9px;
+        }
+
+        .category-actions a {
+            display: inline-flex;
+
+            align-items: center;
+
+            gap: 6px;
+
+            padding: 8px 11px;
+
+            border-radius: 8px;
+
+            background: var(--red-soft);
+
+            color: var(--red-dark);
+
+            font-size: 12px;
+
+            font-weight: 700;
+
+            text-decoration: none;
+
+            border: 1px solid rgba(224,82,82,0.12);
+
+            transition: 0.2s ease;
+        }
+
+        .category-actions a:hover {
+            background: #ffe7e7;
+
+            transform: translateY(-1px);
+        }
+
+        /* ================= ERRORS ================= */
+
+        .error {
+            color: var(--danger);
+
+            font-size: 12px;
+
+            margin-top: 6px;
+
+            line-height: 1.4;
+        }
+
+        .help {
+            color: #8a94a3;
+
+            font-size: 11px;
+
+            margin-top: 5px;
+
+            line-height: 1.5;
+        }
+
+        /* ================= SAVE ================= */
+
+        .save-btn {
+            width: 100%;
+
+            min-height: 52px;
+
+            margin-top: 5px;
+
+            border: 0;
+
+            border-radius: 13px;
+
+            background:
+                linear-gradient(
+                    135deg,
+                    #e05252,
+                    #c83f3f
+                );
+
+            color: white;
+
+            font-size: 15px;
+
+            font-weight: 800;
+
+            cursor: pointer;
+
+            display: flex;
+
+            align-items: center;
+
+            justify-content: center;
+
+            gap: 9px;
+
+            box-shadow:
+                0 10px 22px rgba(224,82,82,0.22);
+
+            transition: 0.2s ease;
+        }
+
+        .save-btn svg {
+            width: 19px;
+            height: 19px;
+        }
+
+        .save-btn:hover {
+            transform: translateY(-2px);
+
+            box-shadow:
+                0 14px 27px rgba(224,82,82,0.28);
+        }
+
+        .save-btn:active {
+            transform: translateY(0);
+        }
+
+        /* ================= SECURITY NOTE ================= */
+
+        .secure-note {
+            margin-top: 20px;
+
+            padding: 12px 14px;
+
+            border-radius: 11px;
+
+            background: #fff6f6;
+
+            color: #9a4c4c;
+
+            font-size: 12px;
+
+            display: flex;
+
+            align-items: center;
+
+            gap: 8px;
+        }
+
+        .secure-note svg {
+            width: 16px;
+            height: 16px;
+
+            flex-shrink: 0;
+        }
+
+        /* ================= FOOTER ================= */
+
+        .footer {
+            text-align: center;
+
+            padding: 0 18px 25px;
+
+            color: #8a94a3;
+
+            font-size: 11px;
+        }
+
+        /* ================= MOBILE ================= */
+
+        @media (max-width: 650px) {
+
+            .topbar-inner {
+                padding: 13px 15px;
+            }
+
+            .brand-logo {
+                width: 38px;
+                height: 38px;
+            }
+
+            .brand-name {
+                font-size: 18px;
+            }
+
+            .brand-subtitle {
+                display: none;
+            }
+
+            .dashboard-btn {
+                padding: 9px 11px;
+                font-size: 12px;
+            }
+
+            .page {
+                padding: 20px 12px 28px;
+            }
+
+            .main-card {
+                border-radius: 19px;
+            }
+
+            .hero {
+                padding: 25px 22px;
+            }
+
+            .hero h1 {
+                font-size: 25px;
+            }
+
+            .hero p {
+                font-size: 13px;
+            }
+
+            .form-area {
+                padding: 24px 20px;
+            }
+        }
+
+        @media (max-width: 390px) {
+
+            .brand-text {
+                display: none;
+            }
+
+            .dashboard-btn span {
+                display: none;
+            }
+
+            .hero h1 {
+                font-size: 23px;
+            }
+
+            .form-area {
+                padding: 22px 17px;
+            }
+
+            .main-card::after {
+                background-size: 320px auto;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<!-- ================= TOP BAR ================= -->
+
+<header class="topbar">
+
+    <div class="topbar-inner">
+
+        <a
+            href="{% url 'dashboard' %}"
+            class="brand"
+        >
+
+            <img
+                src="{% static 'image/kharchsetu-logo.jpeg' %}"
+                alt="KharchSetu"
+                class="brand-logo"
+            >
+
+            <div class="brand-text">
+
+                <div class="brand-name">
+                    KharchSetu
+                </div>
+
+                <div class="brand-subtitle">
+                    Personal Finance Manager
+                </div>
+
+            </div>
+
+        </a>
+
+
+        <a
+            href="{% url 'dashboard' %}"
+            class="dashboard-btn"
+        >
+
+            <span>🏠 Dashboard</span>
+
+            <span>→</span>
+
+        </a>
+
+    </div>
+
+</header>
+
+
+<!-- ================= MAIN ================= -->
+
+<main class="page">
+
+    <div class="main-card">
+
+        <!-- HERO -->
+
+        <section class="hero">
+
+            <div class="hero-content">
+
+                <div class="expense-icon">
+
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                    >
+
+                        <path d="M12 5v14"></path>
+
+                        <path d="M6 13l6 6 6-6"></path>
+
+                        <path d="M4 5h16"></path>
+
+                    </svg>
+
+                </div>
+
+
+                <h1>
+                    Add Expense
+                </h1>
+
+
+                <p>
+                    Record your spending and keep your financial records organized.
+                </p>
+
+            </div>
+
+        </section>
+
+
+        <!-- FORM -->
+
+        <section class="form-area">
+
+            <div class="form-title">
+                Expense Details
+            </div>
+
+
+            <form
+                method="POST"
+                enctype="multipart/form-data"
+            >
+
+                {% csrf_token %}
+
+
+                {% for field in form %}
+
+                    <div class="field">
+
+                        {{ field.label_tag }}
+
+                        {{ field }}
+
+
+                        {% if field.errors %}
+
+                            {% for error in field.errors %}
+
+                                <div class="error">
+                                    {{ error }}
+                                </div>
+
+                            {% endfor %}
+
+                        {% endif %}
+
+
+                        {% if field.name == "category" %}
+
+                            <div class="category-actions">
+
+                                <a
+                                    href="{% url 'create_category' %}"
+                                >
+                                    ➕ Create New Category
+                                </a>
+
+                            </div>
+
+                        {% endif %}
+
+
+                        {% if field.help_text %}
+
+                            <div class="help">
+                                {{ field.help_text }}
+                            </div>
+
+                        {% endif %}
+
+                    </div>
+
+                {% endfor %}
+
+
+                <!-- SAVE BUTTON -->
+
+                <button
+                    type="submit"
+                    class="save-btn"
+                >
+
+                    <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                    >
+
+                        <path d="M12 3v18"></path>
+
+                        <path d="M5 12l7 7 7-7"></path>
+
+                    </svg>
+
+                    Save Expense
+
+                </button>
+
+            </form>
+
+
+            <!-- SECURITY NOTE -->
+
+            <div class="secure-note">
+
+                <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                >
+
+                    <rect
+                        x="4"
+                        y="10"
+                        width="16"
+                        height="11"
+                        rx="2"
+                    ></rect>
+
+                    <path
+                        d="M8 10V7a4 4 0 0 1 8 0v3"
+                    ></path>
+
+                </svg>
+
+                Your expense records are securely linked to your KharchSetu account.
+
+            </div>
+
+        </section>
+
+    </div>
+
+</main>
+
+
+<!-- ================= FOOTER ================= -->
+
+<footer class="footer">
+    KharchSetu • Developed by Subhash
+</footer>
+
+
+<!-- ================= BACK / FORWARD REFRESH ================= -->
+
+<script>
+
+window.addEventListener("pageshow", function(event) {
+
+    const navigation =
+        performance.getEntriesByType("navigation")[0];
+
+    if (
+        event.persisted ||
+        (navigation && navigation.type === "back_forward")
+    ) {
+
+        window.location.reload();
+
+    }
+
+});
+
+</script>
+
+</body>
+</html>

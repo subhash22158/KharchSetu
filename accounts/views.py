@@ -1,0 +1,830 @@
+import random
+from datetime import timedelta
+
+from django.contrib.auth.decorators import login_required
+from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth.models import User
+from django.contrib.auth import update_session_auth_hash
+from django.contrib.auth.forms import SetPasswordForm
+from django.core.mail import send_mail
+from django.shortcuts import render, redirect
+from django.db.models import Sum
+from django.utils import timezone
+
+from .forms import (
+    SignupForm,
+    ProfileSettingsForm,
+    ChangePasswordForm
+)
+
+from .models import (
+    UserProfile,
+    LoginOTP,
+    PasswordResetOTP
+)
+
+
+# ============================================================
+# SIGNUP
+# ============================================================
+
+def signup(request):
+
+    if request.method == "POST":
+
+        form = SignupForm(request.POST)
+
+        if form.is_valid():
+
+            user = User.objects.create_user(
+                username=form.cleaned_data["username"],
+                email=form.cleaned_data["email"],
+                password=form.cleaned_data["password"]
+            )
+
+            UserProfile.objects.create(
+                user=user,
+                full_name=form.cleaned_data["full_name"],
+                age=form.cleaned_data["age"],
+                mobile=form.cleaned_data["mobile"]
+            )
+
+            return redirect("login")
+
+    else:
+
+        form = SignupForm()
+
+    return render(
+        request,
+        "accounts/signup.html",
+        {
+            "form": form
+        }
+    )
+
+
+# ============================================================
+# LOGIN
+# ============================================================
+
+def user_login(request):
+
+    if request.method == "POST":
+
+        username = request.POST.get(
+            "username",
+            ""
+        ).strip()
+
+        password = request.POST.get(
+            "password",
+            ""
+        )
+
+        user = authenticate(
+            request,
+            username=username,
+            password=password
+        )
+
+        if user is None:
+
+            return render(
+                request,
+                "accounts/login.html",
+                {
+                    "error":
+                    "Incorrect username or password. Please try again."
+                }
+            )
+
+        LoginOTP.objects.filter(
+            user=user
+        ).delete()
+
+        otp = str(
+            random.randint(
+                100000,
+                999999
+            )
+        )
+
+        LoginOTP.objects.create(
+            user=user,
+            otp=otp
+        )
+
+        print("================================")
+        print("KHARCHSETU LOGIN OTP:", otp)
+        print("================================")
+
+        request.session[
+            "otp_user_id"
+        ] = user.id
+
+        return redirect(
+            "verify_login_otp"
+        )
+
+    return render(
+        request,
+        "accounts/login.html"
+    )
+
+
+# ============================================================
+# VERIFY LOGIN OTP
+# ============================================================
+
+def verify_login_otp(request):
+
+    user_id = request.session.get(
+        "otp_user_id"
+    )
+
+    if not user_id:
+
+        return redirect(
+            "login"
+        )
+
+    try:
+
+        user = User.objects.get(
+            id=user_id
+        )
+
+    except User.DoesNotExist:
+
+        return redirect(
+            "login"
+        )
+
+    if request.method == "POST":
+
+        entered_otp = request.POST.get(
+            "otp",
+            ""
+        ).strip()
+
+        try:
+
+            otp_record = LoginOTP.objects.filter(
+                user=user,
+                is_verified=False
+            ).latest(
+                "created_at"
+            )
+
+        except LoginOTP.DoesNotExist:
+
+            return render(
+                request,
+                "accounts/verify_otp.html",
+                {
+                    "error":
+                    "OTP not found. Please login again."
+                }
+            )
+
+        if timezone.now() > (
+            otp_record.created_at
+            + timedelta(minutes=5)
+        ):
+
+            otp_record.delete()
+
+            return render(
+                request,
+                "accounts/verify_otp.html",
+                {
+                    "error":
+                    "OTP has expired. Please login again."
+                }
+            )
+
+        if entered_otp == otp_record.otp:
+
+            otp_record.is_verified = True
+
+            otp_record.save()
+
+            login(
+                request,
+                user
+            )
+
+            request.session.pop(
+                "otp_user_id",
+                None
+            )
+
+            return redirect(
+                "dashboard"
+            )
+
+        return render(
+            request,
+            "accounts/verify_otp.html",
+            {
+                "error":
+                "Incorrect OTP. Please try again."
+            }
+        )
+
+    return render(
+        request,
+        "accounts/verify_otp.html"
+    )
+
+
+# ============================================================
+# FORGOT PASSWORD
+# ============================================================
+
+def forgot_password_choice(request):
+
+    return render(
+        request,
+        "accounts/forgot_password_choice.html"
+    )
+
+
+# ============================================================
+# SEND PASSWORD RESET OTP
+# ============================================================
+
+def send_password_reset_otp(request):
+
+    if request.method != "POST":
+
+        return redirect(
+            "forgot_password"
+        )
+
+    method = request.POST.get(
+        "method",
+        ""
+    ).strip().lower()
+
+    identifier = request.POST.get(
+        "identifier",
+        ""
+    ).strip()
+
+    if not identifier:
+
+        return render(
+            request,
+            "accounts/forgot_password_choice.html",
+            {
+                "error":
+                "Please enter your registered email, user ID or mobile number."
+            }
+        )
+
+    user = None
+
+    # ========================================================
+    # EMAIL / USER ID
+    # ========================================================
+
+    if method == "email":
+
+        user = User.objects.filter(
+            email__iexact=identifier
+        ).first()
+
+        if user is None:
+
+            user = User.objects.filter(
+                username__iexact=identifier
+            ).first()
+
+        if user is None:
+
+            return render(
+                request,
+                "accounts/forgot_password_choice.html",
+                {
+                    "error":
+                    "No account found with this email or user ID."
+                }
+            )
+
+    # ========================================================
+    # REGISTERED MOBILE
+    # ========================================================
+
+    elif method == "mobile":
+
+        mobile = identifier
+
+        if not mobile.isdigit():
+
+            return render(
+                request,
+                "accounts/forgot_password_choice.html",
+                {
+                    "error":
+                    "Mobile number must contain only numbers."
+                }
+            )
+
+        if len(mobile) < 10 or len(mobile) > 15:
+
+            return render(
+                request,
+                "accounts/forgot_password_choice.html",
+                {
+                    "error":
+                    "Please enter a valid registered mobile number."
+                }
+            )
+
+        try:
+
+            profile = UserProfile.objects.get(
+                mobile=mobile
+            )
+
+            user = profile.user
+
+        except UserProfile.DoesNotExist:
+
+            return render(
+                request,
+                "accounts/forgot_password_choice.html",
+                {
+                    "error":
+                    "No account found with this registered mobile number."
+                }
+            )
+
+    else:
+
+        return render(
+            request,
+            "accounts/forgot_password_choice.html",
+            {
+                "error":
+                "Please select a valid verification method."
+            }
+        )
+
+    # ========================================================
+    # GET USER PROFILE
+    # ========================================================
+
+    try:
+
+        profile = UserProfile.objects.get(
+            user=user
+        )
+
+    except UserProfile.DoesNotExist:
+
+        profile = None
+
+    # ========================================================
+    # MOBILE SAFETY CHECK
+    # ========================================================
+
+    if method == "mobile":
+
+        if profile is None or not profile.mobile:
+
+            return render(
+                request,
+                "accounts/forgot_password_choice.html",
+                {
+                    "error":
+                    "No registered mobile number is linked to this account."
+                }
+            )
+
+    # ========================================================
+    # DELETE OLD PASSWORD RESET OTP
+    # ========================================================
+
+    PasswordResetOTP.objects.filter(
+        user=user
+    ).delete()
+
+    # ========================================================
+    # GENERATE NEW 6-DIGIT OTP
+    # ========================================================
+
+    otp = str(
+        random.randint(
+            100000,
+            999999
+        )
+    )
+
+    # ========================================================
+    # SAVE OTP
+    # ========================================================
+
+    PasswordResetOTP.objects.create(
+        user=user,
+        otp=otp
+    )
+
+    # ========================================================
+    # SAVE PASSWORD RESET SESSION
+    # ========================================================
+
+    request.session[
+        "password_reset_user_id"
+    ] = user.id
+
+    request.session[
+        "password_reset_method"
+    ] = method
+
+    request.session[
+        "password_reset_email"
+    ] = user.email
+
+    # ========================================================
+    # EMAIL OTP
+    # ========================================================
+
+    if method == "email":
+
+        email_subject = "KharchSetu Password Reset OTP"
+
+        email_message = f"""
+Hello {user.username},
+
+Your KharchSetu password reset OTP is:
+
+{otp}
+
+This OTP is valid for 5 minutes.
+
+If you did not request a password reset, please ignore this email.
+
+Regards,
+KharchSetu
+Developed by Subhash
+"""
+
+        send_mail(
+            subject=email_subject,
+            message=email_message,
+            from_email=None,
+            recipient_list=[user.email],
+            fail_silently=False
+        )
+
+        print("================================")
+        print("KHARCHSETU PASSWORD RESET OTP")
+        print("USER:", user.username)
+        print("METHOD: EMAIL")
+        print("EMAIL:", user.email)
+        print("OTP:", otp)
+        print("EMAIL SENT")
+        print("================================")
+
+    # ========================================================
+    # MOBILE OTP
+    # ========================================================
+
+    elif method == "mobile":
+
+        print("================================")
+        print("KHARCHSETU PASSWORD RESET OTP")
+        print("USER:", user.username)
+        print("METHOD: MOBILE")
+        print(
+            "MOBILE:",
+            profile.mobile if profile else "Not available"
+        )
+        print("OTP:", otp)
+        print("SMS PROVIDER NOT CONNECTED YET")
+        print("================================")
+
+    # ========================================================
+    # OPEN OTP VERIFICATION PAGE
+    # ========================================================
+
+    return redirect(
+        "verify_password_reset_otp"
+    )
+
+
+# ============================================================
+# VERIFY PASSWORD RESET OTP
+# ============================================================
+
+def verify_password_reset_otp(request):
+
+    user_id = request.session.get(
+        "password_reset_user_id"
+    )
+
+    if not user_id:
+
+        return redirect(
+            "forgot_password"
+        )
+
+    try:
+
+        user = User.objects.get(
+            id=user_id
+        )
+
+    except User.DoesNotExist:
+
+        return redirect(
+            "forgot_password"
+        )
+
+    if request.method == "POST":
+
+        entered_otp = request.POST.get(
+            "otp",
+            ""
+        ).strip()
+
+        try:
+
+            otp_record = PasswordResetOTP.objects.filter(
+                user=user,
+                is_verified=False
+            ).latest(
+                "created_at"
+            )
+
+        except PasswordResetOTP.DoesNotExist:
+
+            return render(
+                request,
+                "accounts/verify_password_reset_otp.html",
+                {
+                    "error":
+                    "OTP not found. Please request a new OTP."
+                }
+            )
+
+        if timezone.now() > (
+            otp_record.created_at
+            + timedelta(minutes=5)
+        ):
+
+            otp_record.delete()
+
+            return render(
+                request,
+                "accounts/verify_password_reset_otp.html",
+                {
+                    "error":
+                    "OTP has expired. Please request a new OTP."
+                }
+            )
+
+        if entered_otp == otp_record.otp:
+
+            otp_record.is_verified = True
+
+            otp_record.save()
+
+            request.session[
+                "password_reset_verified"
+            ] = True
+
+            return redirect(
+                "password_reset_set_new"
+            )
+
+        return render(
+            request,
+            "accounts/verify_password_reset_otp.html",
+            {
+                "error":
+                "Incorrect OTP. Please try again."
+            }
+        )
+
+    return render(
+        request,
+        "accounts/verify_password_reset_otp.html"
+    )
+
+
+# ============================================================
+# SET NEW PASSWORD AFTER OTP VERIFICATION
+# ============================================================
+
+def password_reset_set_new(request):
+
+    user_id = request.session.get(
+        "password_reset_user_id"
+    )
+
+    verified = request.session.get(
+        "password_reset_verified"
+    )
+
+    if not user_id or not verified:
+
+        return redirect(
+            "forgot_password"
+        )
+
+    try:
+
+        user = User.objects.get(
+            id=user_id
+        )
+
+    except User.DoesNotExist:
+
+        return redirect(
+            "forgot_password"
+        )
+
+    if request.method == "POST":
+
+        form = SetPasswordForm(
+            user=user,
+            data=request.POST
+        )
+
+        if form.is_valid():
+
+            form.save()
+
+            PasswordResetOTP.objects.filter(
+                user=user
+            ).delete()
+
+            request.session.pop(
+                "password_reset_user_id",
+                None
+            )
+
+            request.session.pop(
+                "password_reset_email",
+                None
+            )
+
+            request.session.pop(
+                "password_reset_method",
+                None
+            )
+
+            request.session.pop(
+                "password_reset_verified",
+                None
+            )
+
+            return redirect(
+                "password_reset_complete"
+            )
+
+    else:
+
+        form = SetPasswordForm(
+            user=user
+        )
+
+    return render(
+        request,
+        "accounts/password_reset_set_new.html",
+        {
+            "form": form
+        }
+    )
+
+
+# ============================================================
+# PROFILE / SETTINGS
+# ============================================================
+
+@login_required
+def profile_settings(request):
+
+    profile, created = UserProfile.objects.get_or_create(
+        user=request.user,
+        defaults={
+            "full_name": request.user.get_full_name()
+            or request.user.username,
+            "age": 18,
+            "mobile": ""
+        }
+    )
+
+    if request.method == "POST":
+
+        form = ProfileSettingsForm(
+            request.POST,
+            request.FILES,
+            instance=profile,
+            user=request.user
+        )
+
+        if form.is_valid():
+
+            form.save()
+
+            new_username = form.cleaned_data[
+                "username"
+            ].strip()
+
+            if new_username != request.user.username:
+
+                request.user.username = new_username
+
+                request.user.save(
+                    update_fields=[
+                        "username"
+                    ]
+                )
+
+            return redirect(
+                "profile_settings"
+            )
+
+    else:
+
+        form = ProfileSettingsForm(
+            instance=profile,
+            user=request.user
+        )
+
+    return render(
+        request,
+        "accounts/profile_settings.html",
+        {
+            "form": form,
+            "profile": profile
+        }
+    )
+
+
+# ============================================================
+# CHANGE PASSWORD
+# ============================================================
+
+@login_required
+def change_password(request):
+
+    if request.method == "POST":
+
+        form = ChangePasswordForm(
+            request.POST,
+            user=request.user
+        )
+
+        if form.is_valid():
+
+            new_password = form.cleaned_data[
+                "new_password"
+            ]
+
+            request.user.set_password(
+                new_password
+            )
+
+            request.user.save()
+
+            update_session_auth_hash(
+                request,
+                request.user
+            )
+
+            return redirect(
+                "profile_settings"
+            )
+
+    else:
+
+        form = ChangePasswordForm(
+            user=request.user
+        )
+
+    return render(
+        request,
+        "accounts/change_password.html",
+        {
+            "form": form
+        }
+    )
+
+
+# ============================================================
+# LOGOUT
+# ============================================================
+
+def user_logout(request):
+
+    logout(request)
+
+    return redirect(
+        "login"
+    )
