@@ -1,4 +1,10 @@
 import random
+import os
+import threading
+import base64
+import urllib.parse
+import urllib.request
+import urllib.error
 from datetime import timedelta
 
 from django.contrib.auth.decorators import login_required
@@ -7,6 +13,7 @@ from django.contrib.auth.models import User
 from django.contrib.auth import update_session_auth_hash
 from django.contrib.auth.forms import SetPasswordForm
 from django.core.mail import send_mail
+from django.contrib import messages
 from django.shortcuts import render, redirect
 from django.db.models import Sum
 from django.utils import timezone
@@ -119,9 +126,34 @@ def user_login(request):
         print("KHARCHSETU LOGIN OTP:", otp)
         print("================================")
 
+        # Send email in the background so a slow SMTP server does not hold
+        # the login request open. Email delivery itself still depends on the provider.
+        if user.email:
+            email_kwargs = {
+                "subject": "KharchSetu Login OTP",
+                "message": (
+                    f"Hello {user.username},\n\n"
+                    f"Your KharchSetu login OTP is: {otp}\n\n"
+                    "This OTP is valid for 5 minutes.\n\n"
+                    "If you did not try to login, please ignore this email.\n\n"
+                    "Regards,\nKharchSetu\nDeveloped by Subhash"
+                ),
+                "from_email": None,
+                "recipient_list": [user.email],
+                "fail_silently": True,
+            }
+            threading.Thread(
+                target=send_mail,
+                kwargs=email_kwargs,
+                daemon=True,
+                name="kharchsetu-login-otp-email",
+            ).start()
+
         request.session[
             "otp_user_id"
         ] = user.id
+        request.session["login_otp_attempts"] = 0
+        request.session.set_expiry(10 * 60)
 
         return redirect(
             "verify_login_otp"
@@ -167,6 +199,12 @@ def verify_login_otp(request):
             "otp",
             ""
         ).strip()
+        attempts = request.session.get("login_otp_attempts", 0)
+        if attempts >= 5:
+            LoginOTP.objects.filter(user=user, is_verified=False).delete()
+            request.session.pop("otp_user_id", None)
+            request.session.pop("login_otp_attempts", None)
+            return render(request, "accounts/verify_otp.html", {"error": "Too many incorrect OTP attempts. Please login again."})
 
         try:
 
@@ -219,17 +257,19 @@ def verify_login_otp(request):
                 "otp_user_id",
                 None
             )
+            request.session.pop("login_otp_attempts", None)
 
             return redirect(
                 "dashboard"
             )
 
+        request.session["login_otp_attempts"] = attempts + 1
         return render(
             request,
             "accounts/verify_otp.html",
             {
                 "error":
-                "Incorrect OTP. Please try again."
+                f"Incorrect OTP. Please try again. {4 - attempts} attempts remaining."
             }
         )
 
@@ -237,6 +277,39 @@ def verify_login_otp(request):
         request,
         "accounts/verify_otp.html"
     )
+
+
+def _send_sms_otp(destination, otp):
+    """Send SMS through Twilio REST API; credentials come only from environment."""
+    sid = os.environ.get("TWILIO_ACCOUNT_SID", "").strip()
+    token = os.environ.get("TWILIO_AUTH_TOKEN", "").strip()
+    sender = os.environ.get("TWILIO_FROM_NUMBER", "").strip()
+    if not (sid and token and sender):
+        return False, "SMS service is not configured yet. Please use email reset or contact the administrator."
+    destination = "".join(ch for ch in destination if ch.isdigit() or ch == "+")
+    if destination.startswith("+"):
+        pass
+    elif len(destination) == 10 and destination.isdigit():
+        destination = "+91" + destination
+    elif len(destination) == 12 and destination.startswith("91") and destination.isdigit():
+        destination = "+" + destination
+    else:
+        return False, "Please update the registered mobile with a valid Indian 10-digit number or use email reset."
+    url = f"https://api.twilio.com/2010-04-01/Accounts/{sid}/Messages.json"
+    body = urllib.parse.urlencode({
+        "To": destination,
+        "From": sender,
+        "Body": f"Your KharchSetu password reset OTP is {otp}. It expires in 5 minutes. Do not share it.",
+    }).encode("utf-8")
+    auth = base64.b64encode(f"{sid}:{token}".encode()).decode()
+    req = urllib.request.Request(url, data=body, headers={"Authorization": f"Basic {auth}"})
+    try:
+        with urllib.request.urlopen(req, timeout=12) as response:
+            if 200 <= response.status < 300:
+                return True, ""
+            return False, "SMS provider did not accept the message. Please use email reset."
+    except (urllib.error.URLError, TimeoutError, ValueError):
+        return False, "Could not send SMS right now. Please use email reset or try again later."
 
 
 # ============================================================
@@ -472,13 +545,22 @@ KharchSetu
 Developed by Subhash
 """
 
-        send_mail(
-            subject=email_subject,
-            message=email_message,
-            from_email=None,
-            recipient_list=[user.email],
-            fail_silently=False
-        )
+        try:
+            sent_count = send_mail(
+                subject=email_subject,
+                message=email_message,
+                from_email=None,
+                recipient_list=[user.email],
+                fail_silently=False
+            )
+        except Exception:
+            sent_count = 0
+        if not sent_count:
+            PasswordResetOTP.objects.filter(user=user).delete()
+            request.session.pop("password_reset_user_id", None)
+            request.session.pop("password_reset_method", None)
+            request.session.pop("password_reset_email", None)
+            return render(request, "accounts/forgot_password_choice.html", {"error": "We could not send the email OTP. Check email SMTP settings or try again later."})
 
         print("================================")
         print("KHARCHSETU PASSWORD RESET OTP")
@@ -494,18 +576,13 @@ Developed by Subhash
     # ========================================================
 
     elif method == "mobile":
-
-        print("================================")
-        print("KHARCHSETU PASSWORD RESET OTP")
-        print("USER:", user.username)
-        print("METHOD: MOBILE")
-        print(
-            "MOBILE:",
-            profile.mobile if profile else "Not available"
-        )
-        print("OTP:", otp)
-        print("SMS PROVIDER NOT CONNECTED YET")
-        print("================================")
+        sent, sms_error = _send_sms_otp(profile.mobile if profile else "", otp)
+        if not sent:
+            PasswordResetOTP.objects.filter(user=user).delete()
+            request.session.pop("password_reset_user_id", None)
+            request.session.pop("password_reset_method", None)
+            request.session.pop("password_reset_email", None)
+            return render(request, "accounts/forgot_password_choice.html", {"error": sms_error})
 
     # ========================================================
     # OPEN OTP VERIFICATION PAGE
@@ -746,6 +823,7 @@ def profile_settings(request):
                     ]
                 )
 
+            messages.success(request, "Profile updated successfully.")
             return redirect(
                 "profile_settings"
             )
@@ -798,6 +876,7 @@ def change_password(request):
                 request.user
             )
 
+            messages.success(request, "Password changed successfully.")
             return redirect(
                 "profile_settings"
             )

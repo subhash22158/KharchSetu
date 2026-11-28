@@ -22,6 +22,22 @@ class Ledger(models.Model):
         on_delete=models.CASCADE
     )
 
+    income_record = models.ForeignKey(
+        "income.Income",
+        on_delete=models.CASCADE,
+        blank=True,
+        null=True,
+        related_name="ledger_entries",
+    )
+
+    expense_record = models.ForeignKey(
+        "expenses.Expense",
+        on_delete=models.CASCADE,
+        blank=True,
+        null=True,
+        related_name="ledger_entries",
+    )
+
     transaction_type = models.CharField(
         max_length=10,
         choices=TRANSACTION_TYPE

@@ -49,8 +49,15 @@
 }
 
 #id_profile_photo {
-    display: none !important;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
 }
+.upload-label, .photo-edit-button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.upload-label { cursor: pointer; }
 
         * {
             margin: 0;
@@ -1200,6 +1207,26 @@
             }
         }
 
+        /* iOS/Android touch and safe-area polish */
+        @supports (padding: max(0px)) {
+            body { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+            .topbar { padding-top: max(10px, env(safe-area-inset-top)); }
+        }
+        input, select, textarea, button { max-width:100%; }
+        input, select, textarea { font-size:16px; }
+        button, .upload-label, .photo-edit-button, .back-button, .save-button, .password-button { touch-action:manipulation; }
+        @media (max-width: 700px) {
+            .topbar { gap:10px; }
+            .brand { min-width:0; gap:9px; }
+            .brand-text h1 { letter-spacing:-.3px; }
+            .page { width:calc(100% - 22px); margin-top:18px; }
+            .page-heading h2 { font-size:clamp(23px, 7vw, 30px); }
+            .settings-grid { min-width:0; }
+            .settings-card, .profile-card { min-width:0; }
+            .field input, .field select, .field textarea { width:100%; min-height:46px; }
+            .upload-label { min-height:44px; display:inline-flex; align-items:center; justify-content:center; }
+        }
+
     </style>
 
 </head>
@@ -1297,6 +1324,8 @@
     ====================================================== -->
 
     <main class="page">
+
+        {% if messages %}<div style="max-width:1100px;margin:0 auto 18px;">{% for message in messages %}<div style="padding:12px 14px;border-radius:12px;background:#eaf8f1;color:#18794e;border:1px solid #cfeedd;font-size:13px;font-weight:700;">{{ message }}</div>{% endfor %}</div>{% endif %}
 
 
         <section class="page-heading">

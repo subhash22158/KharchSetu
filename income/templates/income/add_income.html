@@ -6,7 +6,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Add Income | KharchSetu</title>
+    <title>{% if is_edit %}Edit Income{% else %}Add Income{% endif %} | KharchSetu</title>
 
     <style>
         * {
@@ -30,8 +30,10 @@
             margin: 0;
             min-height: 100vh;
             background:
-                radial-gradient(circle at top right, rgba(22,160,133,0.10), transparent 30%),
-                linear-gradient(135deg, #f7faff 0%, #eef4f8 100%);
+                radial-gradient(circle at 8% 12%, rgba(22,160,133,0.22), transparent 30%),
+                radial-gradient(circle at 92% 22%, rgba(79,70,229,0.18), transparent 28%),
+                radial-gradient(circle at 75% 92%, rgba(14,165,233,0.16), transparent 30%),
+                linear-gradient(135deg, #eefcf8 0%, #f3f1ff 48%, #eef8ff 100%);
             font-family: Arial, Helvetica, sans-serif;
             color: var(--text);
         }
@@ -404,6 +406,9 @@
                 padding: 22px 17px;
             }
         }
+    
+        .pro-icon { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; vertical-align:-3px; }
+
     </style>
 </head>
 
@@ -433,7 +438,7 @@
         </a>
 
         <a href="{% url 'dashboard' %}" class="dashboard-btn">
-            <span>🏠 Dashboard</span>
+            <span><svg class="pro-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V21h13V9.5"/><path d="M9.5 21v-6h5v6"/></svg> Dashboard</span>
             <span>→</span>
         </a>
 
@@ -471,7 +476,7 @@
 
                 </div>
 
-                <h1>Add Income</h1>
+                <h1>{% if is_edit %}Edit Income{% else %}Add Income{% endif %}</h1>
 
                 <p>
                     Record your income and keep your financial records organized.
@@ -540,7 +545,7 @@
                         <path d="M5 21h14"></path>
                     </svg>
 
-                    Save Income
+                    {% if is_edit %}Update Income{% else %}Save Income{% endif %}
 
                 </button>
 

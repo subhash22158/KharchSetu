@@ -104,6 +104,33 @@ def ledger_home(request):
         transactions = transactions.filter(
             date__lte=date_to
         )
+
+    category = request.GET.get("category", "").strip()
+    if category:
+        transactions = transactions.filter(category__iexact=category)
+
+    min_amount = request.GET.get("min_amount", "").strip()
+    if min_amount:
+        try:
+            transactions = transactions.filter(amount__gte=float(min_amount))
+        except (ValueError, TypeError):
+            min_amount = ""
+
+    max_amount = request.GET.get("max_amount", "").strip()
+    if max_amount:
+        try:
+            transactions = transactions.filter(amount__lte=float(max_amount))
+        except (ValueError, TypeError):
+            max_amount = ""
+
+    sort = request.GET.get("sort", "newest").strip()
+    sort_map = {
+        "newest": ("-date", "-created_at"),
+        "oldest": ("date", "created_at"),
+        "highest": ("-amount", "-date"),
+        "lowest": ("amount", "date"),
+    }
+    transactions = transactions.order_by(*sort_map.get(sort, sort_map["newest"]))
     # ---------------------------------
     # TOTAL INCOME
     # ---------------------------------
@@ -188,6 +215,10 @@ def ledger_home(request):
             "payment_mode": payment_mode,
             "date_from": date_from,
             "date_to": date_to,
+            "category": category,
+            "min_amount": min_amount,
+            "max_amount": max_amount,
+            "sort": sort,
             "suggestions": suggestions,
         }
     )
@@ -211,17 +242,48 @@ def transaction_detail(
             "transaction": transaction
         }
     )
+
+def filtered_report_transactions(request):
+    qs = Ledger.objects.filter(user=request.user)
+    search = request.GET.get("search", "").strip()
+    if search:
+        query = (Q(description__icontains=search) | Q(category__icontains=search) | Q(income_type__icontains=search) | Q(payment_app__icontains=search) | Q(transaction_id__icontains=search) | Q(payment_mode__icontains=search) | Q(transaction_type__icontains=search))
+        try:
+            query |= Q(amount=float(search))
+        except (ValueError, TypeError):
+            pass
+        qs = qs.filter(query)
+    transaction_type = request.GET.get("transaction_type", "").strip()
+    if transaction_type in ["Income", "Expense"]:
+        qs = qs.filter(transaction_type=transaction_type)
+    payment_mode = request.GET.get("payment_mode", "").strip()
+    if payment_mode:
+        qs = qs.filter(payment_mode=payment_mode)
+    date_from = request.GET.get("date_from", "").strip()
+    if date_from:
+        qs = qs.filter(date__gte=date_from)
+    date_to = request.GET.get("date_to", "").strip()
+    if date_to:
+        qs = qs.filter(date__lte=date_to)
+    category = request.GET.get("category", "").strip()
+    if category:
+        qs = qs.filter(category__iexact=category)
+    min_amount = request.GET.get("min_amount", "").strip()
+    if min_amount:
+        try: qs = qs.filter(amount__gte=float(min_amount))
+        except (ValueError, TypeError): pass
+    max_amount = request.GET.get("max_amount", "").strip()
+    if max_amount:
+        try: qs = qs.filter(amount__lte=float(max_amount))
+        except (ValueError, TypeError): pass
+    return qs.order_by("-date", "-created_at")
+
 # =====================================================
 # PDF REPORT
 # =====================================================
 @login_required
 def download_pdf_report(request):
-    transactions = Ledger.objects.filter(
-        user=request.user
-    ).order_by(
-        "-date",
-        "-created_at"
-    )
+    transactions = filtered_report_transactions(request)
     # ---------------------------------
     # TOTALS
     # ---------------------------------
@@ -1134,12 +1196,7 @@ def download_pdf_report(request):
 # =====================================================
 @login_required
 def download_excel_report(request):
-    transactions = Ledger.objects.filter(
-        user=request.user
-    ).order_by(
-        "-date",
-        "-created_at"
-    )
+    transactions = filtered_report_transactions(request)
     total_income = (
         transactions
         .filter(

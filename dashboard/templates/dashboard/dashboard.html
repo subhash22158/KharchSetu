@@ -2230,6 +2230,59 @@
                 animation-iteration-count: 1 !important;
             }
         }
+    
+        /* ===== PROFESSIONAL FINANCE ANALYTICS ===== */
+        .analytics-grid{display:grid;grid-template-columns:1.35fr .9fr;gap:20px;margin:24px 0;}
+        .analytics-card{background:#fff;border:1px solid #e4eaf1;border-radius:20px;padding:22px;box-shadow:0 10px 28px rgba(20,46,76,.07);min-width:0;}
+        .analytics-card h3{margin:0;color:#10233a;font-size:17px;font-weight:850;}
+        .analytics-card p{margin:6px 0 18px;color:#718096;font-size:12px;}
+        .chart-box{height:285px;position:relative;}
+        .budget-mini{display:flex;justify-content:space-between;gap:12px;font-size:13px;color:#526174;margin:12px 0 8px;}
+        .progress-track{height:11px;background:#edf1f5;border-radius:99px;overflow:hidden;}
+        .progress-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#19b67a,#0e8bd7);}
+        .analytics-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:15px;}
+        .analytics-action{padding:10px 13px;border-radius:10px;background:#f2f6fa;color:#10233a;text-decoration:none;font-size:12px;font-weight:800;border:1px solid #e2e8ef;}
+        .recent-list{display:grid;gap:9px;max-height:285px;overflow:auto;}
+        .recent-item{display:flex;justify-content:space-between;gap:10px;padding:11px 12px;border-radius:12px;background:#f8fafc;border:1px solid #edf1f5;}
+        .recent-main{min-width:0;}
+        .recent-title{font-size:12px;font-weight:800;color:#26364d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+        .recent-meta{font-size:10px;color:#8a95a5;margin-top:4px;}
+        .recent-income{color:#11866f;font-weight:850;font-size:12px;white-space:nowrap;}
+        .recent-expense{color:#d04444;font-weight:850;font-size:12px;white-space:nowrap;}
+        .no-data{padding:30px;text-align:center;color:#8b97a7;font-size:12px;background:#f8fafc;border-radius:14px;}
+        .budget-status{padding:15px;border-radius:15px;background:linear-gradient(135deg,#f4fbf8,#eef7ff);border:1px solid #dfeaf1;}
+        .budget-status strong{color:#10233a;font-size:18px;}
+        .budget-status .small{font-size:11px;color:#6d7b8e;margin-top:4px;}
+        @media(max-width:900px){.analytics-grid{grid-template-columns:1fr;}}
+        @media(max-width:560px){.analytics-card{padding:17px;border-radius:16px}.chart-box{height:240px}.recent-item{padding:10px}.analytics-actions{display:grid;grid-template-columns:1fr 1fr}.analytics-action{text-align:center;}}
+
+        /* Mobile usability improvements; desktop styles above remain unchanged. */
+        .profile-avatar-link { display:inline-flex; align-items:center; justify-content:center; text-decoration:none; cursor:pointer; touch-action:manipulation; }
+        .profile-avatar-link:focus-visible { outline:3px solid #39d98a; outline-offset:3px; }
+        @media (max-width: 600px) {
+            body { overflow-x:hidden; }
+            .header { padding-left:14px !important; padding-right:14px !important; gap:10px; }
+            .header-right { min-width:0; gap:8px; }
+            .developer-chip { display:none !important; }
+            .user-area { min-width:0; gap:7px; }
+            .user-info { min-width:0; }
+            .welcome-name { display:block; max-width:100px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+            .user-avatar { flex:0 0 42px; width:42px; height:42px; }
+            .logout { min-width:40px; min-height:40px; }
+            .page, .dashboard-content, main { max-width:100%; }
+            .card, .analytics-card, .welcome-card { max-width:100%; }
+            canvas, svg { max-width:100%; }
+            input, select, textarea, button { max-width:100%; }
+        }
+        @media (max-width: 380px) {
+            .welcome-name { max-width:76px; }
+            .user-avatar { flex-basis:36px; width:36px; height:36px; }
+        }
+
+    
+        /* Keep all slideshow images cycling, but hide slide-number/counter labels. */
+        .slide-number, .counter { display: none !important; }
+
     </style>
 </head>
 
@@ -2550,9 +2603,9 @@
 
                 <div class="user-area">
 
-                    <div class="user-avatar">
+                    <a href="{% url 'profile_settings' %}" class="user-avatar profile-avatar-link" aria-label="Open profile settings" title="Profile settings">
                         {{ user.username|first|upper }}
-                    </div>
+                    </a>
 
                     <div class="user-info">
 
@@ -2560,9 +2613,9 @@
                             Welcome
                         </div>
 
-                        <div class="welcome-name">
+                        <a href="{% url 'profile_settings' %}" class="welcome-name" style="text-decoration:none;color:inherit;">
                             {{ user.username }}
-                        </div>
+                        </a>
 
                     </div>
 
@@ -2605,6 +2658,8 @@
     ========================================================= -->
 
     <main class="container">
+
+        {% if messages %}<div style="display:grid;gap:8px;margin-bottom:18px;">{% for message in messages %}<div style="padding:12px 14px;border-radius:12px;background:#eaf8f1;color:#18794e;border:1px solid #cfeedd;font-size:13px;font-weight:700;">{{ message }}</div>{% endfor %}</div>{% endif %}
 
 
         <!-- =====================================================
@@ -2914,7 +2969,7 @@
             <!-- BUDGET -->
 
             <a
-                href="#"
+                href="{% url 'budget' %}"
                 class="action-card"
                 onclick="showBudgetMessage(event)"
                 aria-label="Budget"
@@ -3085,6 +3140,79 @@
 
         </section>
 
+
+        <!-- =====================================================
+             SMART FINANCE ANALYTICS
+             Existing slideshow below is intentionally untouched.
+        ===================================================== -->
+        <section class="analytics-grid">
+            <div class="analytics-card">
+                <h3>Income vs Expense</h3>
+                <p>Six-month financial trend</p>
+                <div class="chart-box"><canvas id="monthlyFinanceChart"></canvas></div>
+            </div>
+            <div class="analytics-card">
+                <h3>Expense Categories</h3>
+                <p>Where your spending is going</p>
+                <div class="chart-box"><canvas id="categoryExpenseChart"></canvas></div>
+            </div>
+            <div class="analytics-card">
+                <h3>Budget Status</h3>
+                <p>Current month's overall budget</p>
+                {% if overall_budget %}
+                    <div class="budget-status">
+                        <strong>₹{{ month_expense }} / ₹{{ overall_budget.amount }}</strong>
+                        <div class="small">{{ budget_percent|floatformat:0 }}% used • ₹{{ budget_remaining }} remaining{% if budget_percent >= 100 %} • Budget exceeded{% elif budget_percent >= 80 %} • Nearing limit{% endif %}</div>
+                        <div class="progress-track" style="margin-top:12px"><div class="progress-fill" style="width:{{ budget_percent }}%"></div></div>
+                    </div>
+                {% else %}
+                    <div class="no-data">No overall budget set for this month.</div>
+                {% endif %}
+                <div class="analytics-actions">
+                    <a class="analytics-action" href="{% url 'budget' %}">Set Budget</a>
+                    <a class="analytics-action" href="{% url 'ledger' %}">View Ledger</a>
+                </div>
+            </div>
+            <div class="analytics-card">
+                <h3>Recent Transactions</h3>
+                <p>Your latest financial activity</p>
+                <div class="recent-list">
+                    {% for transaction in recent_transactions %}
+                        <a href="{% url 'transaction_detail' transaction.id %}" style="text-decoration:none">
+                            <div class="recent-item">
+                                <div class="recent-main">
+                                    <div class="recent-title">{{ transaction.description|default:transaction.category|default:transaction.income_type|default:'Transaction' }}</div>
+                                    <div class="recent-meta">{{ transaction.date|date:'d M Y' }} • {{ transaction.transaction_type }}</div>
+                                </div>
+                                {% if transaction.transaction_type == 'Income' %}<span class="recent-income">+ ₹{{ transaction.amount }}</span>{% else %}<span class="recent-expense">- ₹{{ transaction.amount }}</span>{% endif %}
+                            </div>
+                        </a>
+                    {% empty %}
+                        <div class="no-data">No transactions yet.</div>
+                    {% endfor %}
+                </div>
+            </div>
+        </section>
+
+        {{ monthly_labels|json_script:"monthly-labels" }}
+        {{ monthly_income|json_script:"monthly-income" }}
+        {{ monthly_expense|json_script:"monthly-expense" }}
+        {{ category_labels|json_script:"category-labels" }}
+        {{ category_values|json_script:"category-values" }}
+        <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+        <script>
+        (function(){
+            const labels=JSON.parse(document.getElementById('monthly-labels').textContent);
+            const incomes=JSON.parse(document.getElementById('monthly-income').textContent);
+            const expenses=JSON.parse(document.getElementById('monthly-expense').textContent);
+            const cats=JSON.parse(document.getElementById('category-labels').textContent);
+            const vals=JSON.parse(document.getElementById('category-values').textContent);
+            if(window.Chart){
+                new Chart(document.getElementById('monthlyFinanceChart'),{type:'line',data:{labels:labels,datasets:[{label:'Income',data:incomes,borderColor:'#19b67a',backgroundColor:'rgba(25,182,122,.10)',fill:true,tension:.35},{label:'Expense',data:expenses,borderColor:'#e05252',backgroundColor:'rgba(224,82,82,.07)',fill:true,tension:.35}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'}},scales:{y:{beginAtZero:true}}}});
+                new Chart(document.getElementById('categoryExpenseChart'),{type:'doughnut',data:{labels:cats.length?cats:['No data'],datasets:[{data:vals.length?vals:[1],backgroundColor:['#0e8bd7','#19b67a','#7657d9','#d99118','#e05252','#12a594','#8b5cf6','#64748b']}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'}}}});
+            }
+        })();
+        </script>
 
         <!-- =====================================================
              SLIDESHOW HEADING

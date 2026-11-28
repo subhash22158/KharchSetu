@@ -1289,6 +1289,9 @@
 
         }
 
+    
+        .pro-icon { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; vertical-align:-3px; }
+
     </style>
 
 </head>
@@ -1333,6 +1336,14 @@
 
     <main class="container">
 
+        {% if messages %}
+            <div style="display:grid;gap:8px;margin-bottom:18px;">
+                {% for message in messages %}
+                    <div style="padding:12px 14px;border-radius:12px;background:#eaf8f1;color:#18794e;border:1px solid #cfeedd;font-size:13px;font-weight:700;">{{ message }}</div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
 
         <!-- =================================================
              TOP BUTTONS
@@ -1345,12 +1356,12 @@
                 href="{% url 'dashboard' %}"
                 class="btn dashboard-btn"
             >
-                🏠 Dashboard
+                <svg class="pro-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V21h13V9.5"/><path d="M9.5 21v-6h5v6"/></svg> Dashboard
             </a>
 
 
             <a
-                href="{% url 'download_pdf_report' %}"
+                href="{% url 'download_pdf_report' %}?{{ request.GET.urlencode }}"
                 class="btn pdf-btn"
             >
                 📄 Download PDF
@@ -1358,10 +1369,10 @@
 
 
             <a
-                href="{% url 'download_excel_report' %}"
+                href="{% url 'download_excel_report' %}?{{ request.GET.urlencode }}"
                 class="btn excel-btn"
             >
-                📊 Download Excel
+                <svg class="pro-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h10l4 4v14H5z"/><path d="M15 3v5h5"/><path d="m8 12 4 4m0-4-4 4"/></svg> Download Excel
             </a>
 
 
@@ -1666,6 +1677,36 @@
 
 
 
+                <!-- CATEGORY -->
+
+                <div class="filter-group">
+                    <label for="category">Category</label>
+                    <input type="text" id="category" name="category" value="{{ category }}" placeholder="e.g. Food">
+                </div>
+
+                <!-- MIN AMOUNT -->
+                <div class="filter-group">
+                    <label for="min_amount">Min Amount</label>
+                    <input type="number" step="0.01" id="min_amount" name="min_amount" value="{{ min_amount }}" placeholder="₹0">
+                </div>
+
+                <!-- MAX AMOUNT -->
+                <div class="filter-group">
+                    <label for="max_amount">Max Amount</label>
+                    <input type="number" step="0.01" id="max_amount" name="max_amount" value="{{ max_amount }}" placeholder="₹0">
+                </div>
+
+                <!-- SORT -->
+                <div class="filter-group">
+                    <label for="sort">Sort</label>
+                    <select id="sort" name="sort">
+                        <option value="newest" {% if sort == 'newest' %}selected{% endif %}>Newest first</option>
+                        <option value="oldest" {% if sort == 'oldest' %}selected{% endif %}>Oldest first</option>
+                        <option value="highest" {% if sort == 'highest' %}selected{% endif %}>Highest amount</option>
+                        <option value="lowest" {% if sort == 'lowest' %}selected{% endif %}>Lowest amount</option>
+                    </select>
+                </div>
+
                 <!-- DATE TO -->
 
                 <div class="filter-group">
@@ -1695,7 +1736,7 @@
                         type="submit"
                         class="apply-btn"
                     >
-                        🔍 Apply Filter
+                        <svg class="pro-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg> Apply Filter
                     </button>
 
 
@@ -1706,6 +1747,9 @@
                         ✕ Clear
                     </a>
 
+                    <button type="button" class="clear-btn" onclick="setReportRange('today')">Today</button>
+                    <button type="button" class="clear-btn" onclick="setReportRange('week')">This Week</button>
+                    <button type="button" class="clear-btn" onclick="setReportRange('month')">This Month</button>
 
                 </div>
 
@@ -1716,7 +1760,7 @@
 
             <!-- FILTER STATUS -->
 
-            {% if search or transaction_type or payment_mode or date_from or date_to %}
+            {% if search or transaction_type or payment_mode or date_from or date_to or category or min_amount or max_amount %}
 
                 <div class="filter-status">
 
@@ -1785,6 +1829,10 @@
 
                             <th>
                                 Amount
+                            </th>
+
+                            <th>
+                                Actions
                             </th>
 
                         </tr>
@@ -1908,6 +1956,18 @@
 
                                 </td>
 
+                                <td onclick="event.stopPropagation()" style="white-space:nowrap;">
+                                    {% if transaction.income_record_id %}
+                                        <a href="{% url 'edit_income' transaction.income_record_id %}" style="display:inline-flex;padding:7px 9px;border-radius:8px;background:#eef6ff;color:#2563eb;text-decoration:none;font-size:11px;font-weight:800;"><svg class="pro-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg></a>
+                                        <form method="post" action="{% url 'delete_income' transaction.income_record_id %}" style="display:inline" onsubmit="return confirm('Delete this income permanently?');">{% csrf_token %}<button type="submit" style="border:0;padding:7px 9px;border-radius:8px;background:#fff0f0;color:#d04444;cursor:pointer;"><svg class="pro-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M7 7l1 13h8l1-13"/><path d="M10 11v5m4-5v5"/></svg></button></form>
+                                    {% elif transaction.expense_record_id %}
+                                        <a href="{% url 'edit_expense' transaction.expense_record_id %}" style="display:inline-flex;padding:7px 9px;border-radius:8px;background:#eef6ff;color:#2563eb;text-decoration:none;font-size:11px;font-weight:800;"><svg class="pro-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg></a>
+                                        <form method="post" action="{% url 'delete_expense' transaction.expense_record_id %}" style="display:inline" onsubmit="return confirm('Delete this expense permanently?');">{% csrf_token %}<button type="submit" style="border:0;padding:7px 9px;border-radius:8px;background:#fff0f0;color:#d04444;cursor:pointer;"><svg class="pro-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M7 7l1 13h8l1-13"/><path d="M10 11v5m4-5v5"/></svg></button></form>
+                                    {% else %}
+                                        <span style="font-size:10px;color:#a1aab8;">Legacy</span>
+                                    {% endif %}
+                                </td>
+
 
                             </tr>
 
@@ -1918,7 +1978,7 @@
                             <tr>
 
                                 <td
-                                    colspan="5"
+                                    colspan="6"
                                     class="empty"
                                 >
 
@@ -2046,6 +2106,21 @@
     </script>
 
 
+
+<script>
+function setReportRange(type){
+    const from=document.getElementById('date_from');
+    const to=document.getElementById('date_to');
+    const now=new Date();
+    const pad=n=>String(n).padStart(2,'0');
+    const fmt=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+    let start=new Date(now);
+    if(type==='week'){ const day=(now.getDay()+6)%7; start.setDate(now.getDate()-day); }
+    if(type==='month'){ start=new Date(now.getFullYear(),now.getMonth(),1); }
+    from.value=fmt(start); to.value=fmt(now);
+    from.form.submit();
+}
+</script>
 </body>
 
 </html>

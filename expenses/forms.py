@@ -124,3 +124,13 @@ class ExpenseForm(forms.ModelForm):
             return custom.name
 
         return value
+
+    def clean_receipt(self):
+        receipt = self.cleaned_data.get("receipt")
+        if receipt:
+            if receipt.size > 8 * 1024 * 1024:
+                raise ValidationError("Receipt must be smaller than 8 MB.")
+            content_type = getattr(receipt, "content_type", "")
+            if content_type and content_type not in ["image/jpeg", "image/png", "image/webp"]:
+                raise ValidationError("Please upload a JPG, PNG or WEBP receipt.")
+        return receipt

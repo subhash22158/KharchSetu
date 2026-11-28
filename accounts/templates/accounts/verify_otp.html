@@ -722,6 +722,8 @@
     <section class="otp-section">
 
         <div class="otp-card">
+            <div id="otpCountdown" style="margin:0 0 16px; text-align:center; font-size:13px; font-weight:700; color:#22c55e;">OTP expires in <span>05:00</span></div>
+
 
             <div class="otp-icon">
 
@@ -805,13 +807,10 @@
             {% endif %}
 
 
-            <form method="POST">
+            <form method="POST" action="{% url 'verify_login_otp' %}">
+    {% csrf_token %}
 
-                {% csrf_token %}
-
-
-                <div class="otp-input-wrap">
-
+    <div class="otp-input-wrap">
                     <input
                         type="text"
                         name="otp"
@@ -905,6 +904,29 @@
 
     }
 
+</script>
+
+
+<script>
+(function () {
+    const box = document.getElementById("otpCountdown");
+    if (!box) return;
+    const value = box.querySelector("span");
+    let seconds = 5 * 60;
+    function tick() {
+        const min = String(Math.floor(seconds / 60)).padStart(2, "0");
+        const sec = String(seconds % 60).padStart(2, "0");
+        value.textContent = min + ":" + sec;
+        if (seconds <= 0) {
+            value.textContent = "Expired — refreshing…";
+            setTimeout(function () { window.location.reload(); }, 900);
+            return;
+        }
+        seconds -= 1;
+        setTimeout(tick, 1000);
+    }
+    tick();
+})();
 </script>
 
 </body>

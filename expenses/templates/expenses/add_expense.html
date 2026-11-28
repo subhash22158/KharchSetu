@@ -6,7 +6,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Add Expense | KharchSetu</title>
+    <title>{% if is_edit %}Edit Expense{% else %}Add Expense{% endif %} | KharchSetu</title>
 
     <style>
         * {
@@ -31,16 +31,10 @@
             margin: 0;
             min-height: 100vh;
             background:
-                radial-gradient(
-                    circle at top right,
-                    rgba(224, 82, 82, 0.10),
-                    transparent 30%
-                ),
-                linear-gradient(
-                    135deg,
-                    #f8fbff 0%,
-                    #eef4f8 100%
-                );
+                radial-gradient(circle at 8% 12%, rgba(224,82,82,0.20), transparent 30%),
+                radial-gradient(circle at 92% 20%, rgba(124,58,237,0.16), transparent 28%),
+                radial-gradient(circle at 75% 92%, rgba(14,165,233,0.14), transparent 30%),
+                linear-gradient(135deg, #fff5f5 0%, #f5f0ff 48%, #eef8ff 100%);
             font-family: Arial, Helvetica, sans-serif;
             color: var(--text);
         }
@@ -606,6 +600,9 @@
                 background-size: 320px auto;
             }
         }
+    
+        .pro-icon { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; vertical-align:-3px; }
+
     </style>
 </head>
 
@@ -648,7 +645,7 @@
             class="dashboard-btn"
         >
 
-            <span>🏠 Dashboard</span>
+            <span><svg class="pro-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V21h13V9.5"/><path d="M9.5 21v-6h5v6"/></svg> Dashboard</span>
 
             <span>→</span>
 
@@ -694,7 +691,7 @@
 
 
                 <h1>
-                    Add Expense
+                    {% if is_edit %}Edit Expense{% else %}Add Expense{% endif %}
                 </h1>
 
 
@@ -796,7 +793,7 @@
 
                     </svg>
 
-                    Save Expense
+                    {% if is_edit %}Update Expense{% else %}Save Expense{% endif %}
 
                 </button>
 
