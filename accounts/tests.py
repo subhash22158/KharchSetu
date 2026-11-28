@@ -4,6 +4,11 @@ from django.urls import reverse
 
 
 class LoginPageTests(TestCase):
+    def test_root_redirects_to_login(self):
+        response = self.client.get("/")
+
+        self.assertRedirects(response, reverse("login"))
+
     def test_login_page_renders_with_self_hosted_backgrounds(self):
         response = self.client.get(reverse("login"))
 

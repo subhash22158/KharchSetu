@@ -7,6 +7,13 @@ from django.views.generic import RedirectView
 
 urlpatterns = [
     path(
+        "",
+        RedirectView.as_view(
+            pattern_name="login",
+            permanent=False,
+        ),
+    ),
+    path(
         "favicon.ico",
         RedirectView.as_view(
             url=settings.STATIC_URL + "image/favicon-32.png",
