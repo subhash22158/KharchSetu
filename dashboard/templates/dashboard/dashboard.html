@@ -7,6 +7,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>KharchSetu | Personal Finance Manager</title>
+    <link rel="icon" type="image/png" href="{% static 'image/favicon-32.png' %}">
+    <link rel="apple-touch-icon" href="{% static 'image/apple-touch-icon.png' %}">
+    <meta name="theme-color" content="#04121f">
 
     <meta
         name="description"
@@ -452,6 +455,119 @@
             z-index: 1;
         }
 
+
+
+        /* =========================================================
+           CINEMATIC HERO SLIDESHOW (self-hosted, video-like)
+        ========================================================= */
+
+        .welcome-hero {
+            min-height: clamp(360px, 50vh, 520px);
+        }
+
+        .hero-slideshow {
+            position: absolute;
+            inset: 0;
+            z-index: 0;
+            overflow: hidden;
+            border-radius: inherit;
+        }
+
+        .hero-slide {
+            position: absolute;
+            inset: 0;
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            opacity: 0;
+            transform: scale(1.04);
+            animation: heroCycle 45s linear infinite;
+            will-change: opacity, transform;
+        }
+
+        .hero-slide:nth-child(1) { animation-delay: 0s; }
+        .hero-slide:nth-child(2) { animation-delay: 9s; }
+        .hero-slide:nth-child(3) { animation-delay: 18s; }
+        .hero-slide:nth-child(4) { animation-delay: 27s; }
+        .hero-slide:nth-child(5) { animation-delay: 36s; }
+
+        @keyframes heroCycle {
+            0% {
+                opacity: 0;
+                transform: scale(1.04) translate3d(0, 0, 0);
+            }
+
+            2% {
+                opacity: 1;
+            }
+
+            17% {
+                opacity: 1;
+                transform: scale(1.12) translate3d(-1%, -0.6%, 0);
+            }
+
+            20% {
+                opacity: 0;
+            }
+
+            100% {
+                opacity: 0;
+            }
+        }
+
+        .hero-shade {
+            position: absolute;
+            inset: 0;
+            z-index: 1;
+            border-radius: inherit;
+            background:
+                linear-gradient(
+                    100deg,
+                    rgba(3,15,26,0.92) 0%,
+                    rgba(3,15,26,0.74) 42%,
+                    rgba(3,15,26,0.34) 70%,
+                    rgba(3,15,26,0.62) 100%
+                );
+            pointer-events: none;
+        }
+
+        .welcome-hero > .welcome-content,
+        .welcome-hero > .hero-logo {
+            position: relative;
+            z-index: 2;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .hero-slide {
+                animation: none !important;
+            }
+
+            .hero-slide:first-child {
+                opacity: 1;
+            }
+        }
+
+
+        /* =========================================================
+           HERO CONTRAST POLISH
+        ========================================================= */
+
+        .welcome-hero > .hero-brand-card {
+            position: relative;
+            z-index: 2;
+            background:
+                linear-gradient(
+                    145deg,
+                    rgba(255,255,255,0.18),
+                    rgba(255,255,255,0.07)
+                );
+            border:
+                1px solid rgba(255,255,255,0.22);
+        }
+
+        .hero-brand-inner .developer-text {
+            color: #d6e6f2;
+        }
 
         /* =========================================================
            WELCOME HERO
@@ -2230,6 +2346,38 @@
                 animation-iteration-count: 1 !important;
             }
         }
+
+        /* MOBILE HEADER FIX */
+        @media (max-width: 700px) {
+            .developer-chip,
+            .user-info {
+                display: none;
+            }
+
+            .brand-text h1 {
+                font-size: 18px;
+                white-space: nowrap;
+            }
+
+            .brand-text p {
+                display: none;
+            }
+
+            .brand-logo {
+                width: 40px;
+                height: 40px;
+                border-radius: 10px;
+            }
+
+            .header-right {
+                gap: 6px;
+            }
+
+            .footer {
+                font-size: 10px;
+                padding: 22px 16px 26px;
+            }
+        }
     </style>
 </head>
 
@@ -2493,21 +2641,7 @@
 })();
 </script>
 
-<div class="dots" id="dots">
 
-</div>
-
-<div class="counter" id="slideCounter">
-    01 / 32
-</div>
-
-<button class="slide-btn prev" id="prevBtn">
-
-</button>
-
-<button class="slide-btn next" id="nextBtn">
-
-</button>
 
     <!-- =========================================================
          HEADER
@@ -2612,6 +2746,34 @@
         ===================================================== -->
 
         <section class="welcome-hero">
+
+        <!-- CINEMATIC HERO BACKGROUND -->
+
+        <div class="hero-slideshow" aria-hidden="true">
+            <span
+                class="hero-slide"
+                style="background-image: url('{% static 'image/bg-01-desk.webp' %}');"
+            ></span>
+            <span
+                class="hero-slide"
+                style="background-image: url('{% static 'image/bg-02-planning.webp' %}');"
+            ></span>
+            <span
+                class="hero-slide"
+                style="background-image: url('{% static 'image/bg-03-growth.webp' %}');"
+            ></span>
+            <span
+                class="hero-slide"
+                style="background-image: url('{% static 'image/bg-04-city.webp' %}');"
+            ></span>
+            <span
+                class="hero-slide"
+                style="background-image: url('{% static 'image/bg-05-mobile.webp' %}');"
+            ></span>
+        </div>
+
+        <div class="hero-shade" aria-hidden="true"></div>
+
 
             <div class="welcome-content">
 
@@ -3113,7 +3275,7 @@
 
 
                 <span>
-                    32 professional insights
+                    10 professional insights
                 </span>
 
             </div>
@@ -3139,7 +3301,7 @@
 
                 <div
                     class="slide active"
-                    data-bg="https://images.pexels.com/photos/6963848/pexels-photo-6963848.jpeg?auto=compress&cs=tinysrgb&w=2000"
+                    data-bg="{% static 'image/bg-01-desk.webp' %}"
                 >
 
                     <div class="slide-overlay"></div>
@@ -3147,7 +3309,7 @@
                     <div class="slide-content">
 
                         <span class="slide-number">
-                            01 / 32
+                            01 / 10
                         </span>
 
                         <h2>
@@ -3167,7 +3329,7 @@
 
                 <div
                     class="slide"
-                    data-bg="https://images.pexels.com/photos/5902921/pexels-photo-5902921.jpeg?auto=compress&cs=tinysrgb&w=2000"
+                    data-bg="{% static 'image/bg-02-planning.webp' %}"
                 >
 
                     <div class="slide-overlay"></div>
@@ -3175,7 +3337,7 @@
                     <div class="slide-content">
 
                         <span class="slide-number">
-                            02 / 32
+                            02 / 10
                         </span>
 
                         <h2>
@@ -3195,7 +3357,7 @@
 
                 <div
                     class="slide"
-                    data-bg="https://images.pexels.com/photos/5900092/pexels-photo-5900092.jpeg?auto=compress&cs=tinysrgb&w=2000"
+                    data-bg="{% static 'image/bg-03-growth.webp' %}"
                 >
 
                     <div class="slide-overlay"></div>
@@ -3203,7 +3365,7 @@
                     <div class="slide-content">
 
                         <span class="slide-number">
-                            03 / 32
+                            03 / 10
                         </span>
 
                         <h2>
@@ -3223,7 +3385,7 @@
 
                 <div
                     class="slide"
-                    data-bg="https://images.pexels.com/photos/7680482/pexels-photo-7680482.jpeg?auto=compress&cs=tinysrgb&w=2000"
+                    data-bg="{% static 'image/bg-04-city.webp' %}"
                 >
 
                     <div class="slide-overlay"></div>
@@ -3231,7 +3393,7 @@
                     <div class="slide-content">
 
                         <span class="slide-number">
-                            04 / 32
+                            04 / 10
                         </span>
 
                         <h2>
@@ -3251,7 +3413,7 @@
 
                 <div
                     class="slide"
-                    data-bg="https://images.pexels.com/photos/7680692/pexels-photo-7680692.jpeg?auto=compress&cs=tinysrgb&w=2000"
+                    data-bg="{% static 'image/bg-05-mobile.webp' %}"
                 >
 
                     <div class="slide-overlay"></div>
@@ -3259,7 +3421,7 @@
                     <div class="slide-content">
 
                         <span class="slide-number">
-                            05 / 32
+                            05 / 10
                         </span>
 
                         <h2>
@@ -3279,7 +3441,7 @@
 
                 <div
                     class="slide"
-                    data-bg="https://images.pexels.com/photos/7873550/pexels-photo-7873550.jpeg?auto=compress&cs=tinysrgb&w=2000"
+                    data-bg="{% static 'image/bg-01-desk.webp' %}"
                 >
 
                     <div class="slide-overlay"></div>
@@ -3287,7 +3449,7 @@
                     <div class="slide-content">
 
                         <span class="slide-number">
-                            06 / 32
+                            06 / 10
                         </span>
 
                         <h2>
@@ -3307,7 +3469,7 @@
 
                 <div
                     class="slide"
-                    data-bg="https://images.pexels.com/photos/6693646/pexels-photo-6693646.jpeg?auto=compress&cs=tinysrgb&w=2000"
+                    data-bg="{% static 'image/bg-02-planning.webp' %}"
                 >
 
                     <div class="slide-overlay"></div>
@@ -3315,7 +3477,7 @@
                     <div class="slide-content">
 
                         <span class="slide-number">
-                            07 / 32
+                            07 / 10
                         </span>
 
                         <h2>
@@ -3335,7 +3497,7 @@
 
                 <div
                     class="slide"
-                    data-bg="https://images.pexels.com/photos/12591340/pexels-photo-12591340.jpeg?auto=compress&cs=tinysrgb&w=2000"
+                    data-bg="{% static 'image/bg-03-growth.webp' %}"
                 >
 
                     <div class="slide-overlay"></div>
@@ -3343,7 +3505,7 @@
                     <div class="slide-content">
 
                         <span class="slide-number">
-                            08 / 32
+                            08 / 10
                         </span>
 
                         <h2>
@@ -3363,7 +3525,7 @@
 
                 <div
                     class="slide"
-                    data-bg="https://images.pexels.com/photos/209224/pexels-photo-209224.jpeg?auto=compress&cs=tinysrgb&w=2000"
+                    data-bg="{% static 'image/bg-04-city.webp' %}"
                 >
 
                     <div class="slide-overlay"></div>
@@ -3371,7 +3533,7 @@
                     <div class="slide-content">
 
                         <span class="slide-number">
-                            09 / 32
+                            09 / 10
                         </span>
 
                         <h2>
@@ -3391,7 +3553,7 @@
 
                 <div
                     class="slide"
-                    data-bg="https://images.pexels.com/photos/7108044/pexels-photo-7108044.jpeg?auto=compress&cs=tinysrgb&w=2000"
+                    data-bg="{% static 'image/bg-05-mobile.webp' %}"
                 >
 
                     <div class="slide-overlay"></div>
@@ -3399,7 +3561,7 @@
                     <div class="slide-content">
 
                         <span class="slide-number">
-                            10 / 32
+                            10 / 10
                         </span>
 
                         <h2>
@@ -3415,15 +3577,36 @@
                 </div>
 
 
-                <!-- 11 -->
+                <!-- END OF SLIDESHOW -->
+            </div>
 
-                <div
-                    class="slide"
-                    data-bg="https://images.pexels.com/photos/6328947/pexels-photo-6328947.jpeg?auto=compress&cs=tinysrgb&w=2000"
-                >
+            <div class="slide-bottom">
+                <button class="slide-btn prev" id="prevBtn" type="button" aria-label="Previous slide">
+                    <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"></path></svg>
+                </button>
+                <div class="dots" id="dots"></div>
+                <div class="counter" id="slideCounter">01 / 10</div>
+                <button class="slide-btn next" id="nextBtn" type="button" aria-label="Next slide">
+                    <svg viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"></path></svg>
+                </button>
+            </div>
+        </section>
 
-                    <div class="slide-overlay"></div>
+    </main>
 
-                    <div class="slide-content">
+    <footer class="footer">
+        <div style="display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;">
+            <img
+                src="{% static 'image/kharchsetu-logo.jpeg' %}"
+                alt="KharchSetu logo"
+                style="width:34px;height:34px;object-fit:contain;border-radius:9px;background:#fff;padding:3px;"
+            >
+            <span class="footer-brand">KharchSetu</span>
+            <span>Personal Finance Manager</span>
+        </div>
+        <div style="margin-top:6px;">Plan &bull; Track &bull; Save &bull; Grow</div>
+        <div style="margin-top:6px;">Developed by Subhash Kumar</div>
+    </footer>
 
-               
+</body>
+</html>
