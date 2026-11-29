@@ -1,5 +1,6 @@
 from calendar import monthrange
-from datetime import date
+from collections import OrderedDict, defaultdict
+from datetime import date, timedelta
 from decimal import Decimal
 
 from django.contrib.auth.decorators import login_required
@@ -7,66 +8,164 @@ from django.db.models import Sum
 from django.shortcuts import render
 from django.utils import timezone
 
+from budget.models import Budget
 from expenses.models import Expense
 from income.models import Income
 from ledger.models import Ledger
-from budget.models import Budget
+
+ZERO = Decimal("0")
+
+# key -> (label, days).  "custom" is handled separately.
+RANGES = OrderedDict([
+    ("7d", ("7 days", 7)),
+    ("30d", ("30 days", 30)),
+    ("3m", ("3 months", 92)),
+    ("6m", ("6 months", 183)),
+    ("1y", ("1 year", 365)),
+])
 
 
-def month_shift(year, month, offset):
-    index = year * 12 + (month - 1) + offset
-    return index // 12, index % 12 + 1
+def _parse_date(value):
+    try:
+        return date.fromisoformat((value or "").strip())
+    except ValueError:
+        return None
+
+
+def resolve_range(request, today):
+    """Return (key, start, end) from the query string; falls back to 30 days."""
+    key = request.GET.get("range", "30d")
+    if key == "custom":
+        start, end = _parse_date(request.GET.get("from")), _parse_date(request.GET.get("to"))
+        if start and end:
+            if start > end:
+                start, end = end, start
+            return "custom", start, end
+        key = "30d"
+    if key not in RANGES:
+        key = "30d"
+    return key, today - timedelta(days=RANGES[key][1] - 1), today
+
+
+def _buckets(start, end):
+    """Day buckets for short ranges, month buckets for long ones."""
+    if (end - start).days <= 62:
+        keys, d = [], start
+        while d <= end:
+            keys.append((d, d.strftime("%d %b")))
+            d += timedelta(days=1)
+        return "day", keys
+    keys, y, m = [], start.year, start.month
+    while (y, m) <= (end.year, end.month):
+        keys.append((date(y, m, 1), date(y, m, 1).strftime("%b %Y")))
+        m += 1
+        if m == 13:
+            y, m = y + 1, 1
+    return "month", keys
+
+
+def _series(rows, mode, keys):
+    totals = defaultdict(lambda: ZERO)
+    for day, amount in rows:
+        totals[day if mode == "day" else day.replace(day=1)] += amount
+    return [totals[k] for k, _ in keys]
 
 
 @login_required
 def dashboard_home(request):
     user = request.user
     today = timezone.localdate()
+    range_key, start, end = resolve_range(request, today)
 
-    total_expenses = Expense.objects.filter(user=user).aggregate(total=Sum("amount"))["total"] or Decimal("0")
-    total_income = Income.objects.filter(user=user).aggregate(total=Sum("amount"))["total"] or Decimal("0")
-    current_balance = total_income - total_expenses
+    incomes = Income.objects.filter(user=user)
+    expenses = Expense.objects.filter(user=user)
 
-    recent_transactions = Ledger.objects.filter(user=user).order_by("-date", "-created_at")[:8]
+    # ----- all-time balance & this-month figures -----
+    all_income = incomes.aggregate(t=Sum("amount"))["t"] or ZERO
+    all_expense = expenses.aggregate(t=Sum("amount"))["t"] or ZERO
+    month_start = today.replace(day=1)
+    month_end = today.replace(day=monthrange(today.year, today.month)[1])
+    month_income = incomes.filter(date__range=(month_start, month_end)).aggregate(t=Sum("amount"))["t"] or ZERO
+    month_expense = expenses.filter(date__range=(month_start, month_end)).aggregate(t=Sum("amount"))["t"] or ZERO
 
-    category_rows = (
-        Expense.objects.filter(user=user)
-        .values("category")
-        .annotate(total=Sum("amount"))
-        .order_by("-total")[:8]
+    # ----- selected range -----
+    r_income = incomes.filter(date__range=(start, end))
+    r_expense = expenses.filter(date__range=(start, end))
+    range_income = r_income.aggregate(t=Sum("amount"))["t"] or ZERO
+    range_expense = r_expense.aggregate(t=Sum("amount"))["t"] or ZERO
+
+    mode, keys = _buckets(start, end)
+    inc_series = _series(r_income.values_list("date", "amount"), mode, keys)
+    exp_series = _series(r_expense.values_list("date", "amount"), mode, keys)
+    savings_series = [i - e for i, e in zip(inc_series, exp_series)]
+
+    categories = list(
+        r_expense.values("category").annotate(total=Sum("amount")).order_by("-total")[:10]
     )
-    category_labels = [row["category"] or "Other" for row in category_rows]
-    category_values = [float(row["total"] or 0) for row in category_rows]
+    payment_modes = list(
+        r_expense.values("payment_mode").annotate(total=Sum("amount")).order_by("-total")
+    )
 
-    monthly_labels = []
-    monthly_income = []
-    monthly_expense = []
-    for offset in range(-5, 1):
-        year, month = month_shift(today.year, today.month, offset)
-        start = date(year, month, 1)
-        end = date(year, month, monthrange(year, month)[1])
-        monthly_labels.append(start.strftime("%b"))
-        monthly_income.append(float(Income.objects.filter(user=user, date__range=(start, end)).aggregate(total=Sum("amount"))["total"] or 0))
-        monthly_expense.append(float(Expense.objects.filter(user=user, date__range=(start, end)).aggregate(total=Sum("amount"))["total"] or 0))
+    # ----- budget for the current month (own records only) -----
+    budgets = list(Budget.objects.filter(user=user, month=month_start))
+    spent_by_cat = {
+        row["category"]: row["total"] or ZERO
+        for row in expenses.filter(date__range=(month_start, month_end))
+        .values("category").annotate(total=Sum("amount"))
+    }
+    overall = next((b for b in budgets if not b.category), None)
+    budget_rows = []
+    for b in budgets:
+        spent = month_expense if not b.category else spent_by_cat.get(b.category, ZERO)
+        pct = float(spent / b.amount * 100) if b.amount else 0.0
+        budget_rows.append({
+            "label": b.category or "Overall",
+            "budget": float(b.amount),
+            "spent": float(spent),
+            "percent": round(pct, 1),
+        })
+    budget_percent = next((r["percent"] for r in budget_rows if r["label"] == "Overall"), 0)
+    threshold = getattr(overall, "alert_threshold", 80) if overall else 80
+    budget_state = "none"
+    if overall:
+        budget_state = "over" if budget_percent >= 100 else ("warn" if budget_percent >= threshold else "ok")
 
-    current_month = today.replace(day=1)
-    overall_budget = Budget.objects.filter(user=user, month=current_month, category="").first()
-    month_expense = Expense.objects.filter(user=user, date__year=today.year, date__month=today.month).aggregate(total=Sum("amount"))["total"] or Decimal("0")
-    budget_percent = min(100, float(month_expense / overall_budget.amount * 100)) if overall_budget and overall_budget.amount else 0
-    budget_remaining = (overall_budget.amount - month_expense) if overall_budget else Decimal("0")
+    chart_data = {
+        "labels": [label for _, label in keys],
+        "income": [float(v) for v in inc_series],
+        "expense": [float(v) for v in exp_series],
+        "savings": [float(v) for v in savings_series],
+        "categories": {
+            "labels": [row["category"] or "Other" for row in categories],
+            "values": [float(row["total"] or 0) for row in categories],
+        },
+        "payment_modes": {
+            "labels": [row["payment_mode"] or "Other" for row in payment_modes],
+            "values": [float(row["total"] or 0) for row in payment_modes],
+        },
+        "budget": budget_rows,
+    }
 
     return render(request, "dashboard/dashboard.html", {
-        "total_income": total_income,
-        "total_expenses": total_expenses,
-        "current_balance": current_balance,
-        "recent_transactions": recent_transactions,
-        "category_labels": category_labels,
-        "category_values": category_values,
-        "monthly_labels": monthly_labels,
-        "monthly_income": monthly_income,
-        "monthly_expense": monthly_expense,
-        "overall_budget": overall_budget,
+        "ranges": [(k, v[0]) for k, v in RANGES.items()],
+        "range_key": range_key,
+        "range_start": start,
+        "range_end": end,
+        "has_data": bool(all_income or all_expense),
+        "has_range_data": bool(range_income or range_expense),
+        "all_income": all_income,
+        "all_expense": all_expense,
+        "current_balance": all_income - all_expense,
+        "range_income": range_income,
+        "range_expense": range_expense,
+        "month_savings": month_income - month_expense,
         "month_expense": month_expense,
-        "budget_percent": budget_percent,
-        "budget_remaining": budget_remaining,
+        "overall_budget": overall,
+        "budget_percent": min(budget_percent, 999),
+        "budget_bar": min(budget_percent, 100),
+        "budget_remaining": (overall.amount - month_expense) if overall else None,
+        "budget_state": budget_state,
+        "budget_threshold": threshold,
+        "recent_transactions": Ledger.objects.filter(user=user).order_by("-date", "-created_at")[:8],
+        "chart_data": chart_data,
     })

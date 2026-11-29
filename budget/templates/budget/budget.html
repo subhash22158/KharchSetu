@@ -1,24 +1,78 @@
+{% extends "base/app_base.html" %}
 {% load static %}
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>Budget | KharchSetu</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:linear-gradient(135deg,#f4f8fb,#eef4f8);font-family:Inter,Segoe UI,Arial,sans-serif;color:#172033;min-height:100vh}.top{background:linear-gradient(135deg,#06172d,#0b3558);color:#fff;padding:15px 22px;box-shadow:0 8px 28px rgba(6,23,45,.16)}.top-in{max-width:1120px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:14px}.brand{display:flex;align-items:center;gap:11px;color:#fff;text-decoration:none}.brand img{width:44px;height:44px;object-fit:cover;border-radius:12px;background:#fff;padding:2px}.brand strong{font-size:20px}.brand small{display:block;color:#b9c9d8;margin-top:3px}.nav{display:flex;gap:8px;flex-wrap:wrap}.nav a{color:#d9e5ef;text-decoration:none;padding:9px 12px;border:1px solid rgba(255,255,255,.12);border-radius:9px;font-size:12px;font-weight:800}.wrap{max-width:1120px;margin:30px auto;padding:0 18px}.hero{display:flex;justify-content:space-between;gap:18px;align-items:end;margin-bottom:20px}.hero h1{margin:0;font-size:36px;letter-spacing:-1px}.hero p{margin:7px 0 0;color:#6e7c8e}.month{background:#fff;border:1px solid #e1e8ef;border-radius:14px;padding:10px 13px}.month input{border:0;outline:0;font-weight:800}.grid{display:grid;grid-template-columns:350px minmax(0,1fr);gap:20px}.card{background:#fff;border:1px solid #e1e8ef;border-radius:20px;padding:22px;box-shadow:0 12px 34px rgba(16,35,61,.07)}.card h2{margin:0 0 17px;font-size:17px}.field{margin-bottom:15px}.field label{display:block;font-size:12px;font-weight:800;margin-bottom:7px}.field input,.field select{width:100%;height:46px;border:1px solid #d9e2ea;border-radius:11px;padding:0 12px;background:#fbfcfe}.btn{width:100%;height:47px;border:0;border-radius:11px;background:linear-gradient(135deg,#16a085,#11866f);color:#fff;font-weight:850;cursor:pointer}.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px}.metric{padding:15px;border-radius:15px;background:#f7fafc;border:1px solid #e8edf2}.metric span{display:block;font-size:11px;color:#788699;margin-bottom:6px}.metric strong{font-size:20px}.remaining{color:#11866f}.danger{color:#d04444}.row{padding:16px 0;border-bottom:1px solid #edf1f5}.row:last-child{border-bottom:0}.row-top{display:flex;justify-content:space-between;gap:12px}.name{font-weight:850;font-size:14px}.amount{font-weight:850}.meta{font-size:11px;color:#7b8898;margin-top:4px}.track{height:10px;background:#edf1f5;border-radius:99px;overflow:hidden;margin-top:11px}.fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#19b67a,#0e8bd7)}.fill.over{background:linear-gradient(90deg,#e05252,#c62d2d)}.row-actions{margin-top:10px;display:flex;justify-content:flex-end}.delete{border:0;background:#fff0f0;color:#c43232;border-radius:8px;padding:7px 10px;font-size:11px;font-weight:800;cursor:pointer}.alert{padding:11px 13px;border-radius:11px;background:#eaf8f1;color:#18794e;border:1px solid #cfeedd;margin-bottom:15px;font-size:13px;font-weight:700}.empty{padding:35px;text-align:center;color:#8a96a5;background:#f8fafc;border-radius:14px}.foot{text-align:center;color:#8a96a5;font-size:11px;padding:25px}@media(max-width:850px){.grid{grid-template-columns:1fr}.hero{align-items:start;flex-direction:column}.summary{grid-template-columns:1fr}.top-in{align-items:flex-start;flex-direction:column}}@media(max-width:480px){.wrap{padding:0 12px}.hero h1{font-size:29px}.card{padding:17px}.nav{width:100%}.nav a{flex:1;text-align:center}}
+{% block title %}Budget{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Budget Planner</h1><p>Set a monthly limit and keep every category under control.</p></div>
+  <form method="get" class="range-form no-print"><label for="month" class="sr-only">Month</label>
+    <input class="input" id="month" type="month" name="month" value="{{ selected_month|date:'Y-m' }}" onchange="this.form.submit()"></form>
+</div>
 
-        .pro-icon { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; vertical-align:-3px; }
+{% for r in alerts %}
+  <div class="alert {% if r.state == 'over' %}error{% else %}warn{% endif %}" role="alert">
+    {% if r.state == 'over' %}Over budget:{% else %}Approaching limit:{% endif %}
+    <strong>{% if r.budget.category %}{{ r.budget.category }}{% else %}Overall{% endif %}</strong>
+    &mdash; {{ r.percent }}% used (&#8377;{{ r.spent }} of &#8377;{{ r.budget.amount }}).
+  </div>
+{% endfor %}
 
-    </style></head>
-<body>
-<header class="top"><div class="top-in"><a class="brand" href="{% url 'dashboard' %}"><img src="{% static 'image/kharchsetu-logo.jpeg' %}" alt="KharchSetu"><div><strong>KharchSetu</strong><small>Budget Planner</small></div></a><nav class="nav"><a href="{% url 'dashboard' %}">Dashboard</a><a href="{% url 'ledger' %}">Ledger</a><a href="{% url 'profile_settings' %}">Profile</a></nav></div></header>
-<main class="wrap">
-{% if messages %}{% for message in messages %}<div class="alert">{{ message }}</div>{% endfor %}{% endif %}
-<div class="hero"><div><h1>Budget Planner</h1><p>Set a monthly limit and keep every category under control.</p></div><form class="month" method="get"><label style="font-size:11px;color:#7a8796;font-weight:800;margin-right:7px">MONTH</label><input type="month" name="month" value="{{ selected_month|date:'Y-m' }}" onchange="this.form.submit()"></form></div>
-<div class="grid">
-<section class="card"><h2>Set Monthly Budget</h2><form method="post">{% csrf_token %}{% for field in form %}<div class="field">{{ field.label_tag }}{{ field }}{% for error in field.errors %}<div style="color:#d93025;font-size:11px;margin-top:5px">{{ error }}</div>{% endfor %}</div>{% endfor %}<button class="btn" type="submit">Save Budget</button></form></section>
-<section>
-<div class="summary"><div class="metric"><span>Total Budget</span><strong>₹{{ total_budget }}</strong></div><div class="metric"><span>Total Spent</span><strong>₹{{ total_spent }}</strong></div><div class="metric"><span>Remaining</span><strong class="{% if remaining < 0 %}danger{% else %}remaining{% endif %}">₹{{ remaining }}</strong></div></div>
-<div class="card"><h2>Budget Breakdown — {{ selected_month|date:'F Y' }}</h2>{% for item in rows %}{% widthratio item.spent item.budget.amount 100 as percent %}<div class="row"><div class="row-top"><div><div class="name">{% if item.budget.category %}{{ item.budget.category }}{% else %}Overall Monthly Budget{% endif %}</div><div class="meta">Spent ₹{{ item.spent }} of ₹{{ item.budget.amount }} • {{ percent }}% used</div></div><div class="amount {% if item.spent > item.budget.amount %}danger{% endif %}">₹{{ item.budget.amount }}</div></div><div class="track"><div class="fill {% if item.spent > item.budget.amount %}over{% endif %}" style="width:{% if percent > 100 %}100{% else %}{{ percent }}{% endif %}%"></div></div><div class="row-actions"><form method="post" action="{% url 'delete_budget' item.budget.id %}" onsubmit="return confirm('Delete this budget?');">{% csrf_token %}<button class="delete" type="submit"><svg class="pro-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M7 7l1 13h8l1-13"/><path d="M10 11v5m4-5v5"/></svg> Delete</button></form></div></div>{% empty %}<div class="empty">No budget set for {{ selected_month|date:'F Y' }} yet.</div>{% endfor %}</div>
-</section></div></main><footer class="foot">KharchSetu • Personal Finance Manager • Developed by Subhash</footer>
-</body></html>
+<section class="grid g-3" aria-label="Summary">
+  <div class="card stat is-balance"><span>Total budget</span><strong>&#8377;{{ total_budget }}</strong></div>
+  <div class="card stat is-expense"><span>Total spent</span><strong>&#8377;{{ total_spent }}</strong></div>
+  <div class="card stat {% if remaining < 0 %}is-expense{% else %}is-income{% endif %}"><span>Remaining</span><strong>&#8377;{{ remaining }}</strong></div>
+</section>
+
+<div class="grid" style="grid-template-columns:minmax(0,340px) minmax(0,1fr);margin-top:16px;align-items:start" id="budget-grid">
+  <section class="card">
+    <h2>Set budget</h2>
+    <form method="post">{% csrf_token %}
+      {% for field in form %}
+        <div class="field">{{ field.label_tag }}{{ field }}
+          {% for error in field.errors %}<div class="err">{{ error }}</div>{% endfor %}
+        </div>
+      {% endfor %}
+      <button class="btn" type="submit" style="width:100%">Save budget</button>
+    </form>
+  </section>
+  <section class="card">
+    <h2>Breakdown &mdash; {{ selected_month|date:"F Y" }}</h2>
+    {% for item in rows %}
+      <div class="tx" style="display:block">
+        <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">
+          <div><b>{% if item.budget.category %}{{ item.budget.category }}{% else %}Overall monthly budget{% endif %}</b>
+            <div class="card-sub" style="margin:2px 0 0">Spent &#8377;{{ item.spent }} of &#8377;{{ item.budget.amount }} &bull; {{ item.percent }}% &bull; alert at {{ item.budget.alert_threshold }}%</div></div>
+          <div style="font-weight:800">{% if item.remaining < 0 %}<span style="color:#fca5a5">&#8377;{{ item.remaining }} over</span>{% else %}&#8377;{{ item.remaining }} left{% endif %}</div>
+        </div>
+        <div class="track" style="margin-top:9px" role="progressbar" aria-valuenow="{{ item.bar|floatformat:0 }}" aria-valuemin="0" aria-valuemax="100"><div class="fill {% if item.state == 'over' %}over{% elif item.state == 'warn' %}warn{% endif %}" style="width:{{ item.bar }}%"></div></div>
+        <form method="post" action="{% url 'delete_budget' item.budget.id %}" onsubmit="return confirm('Delete this budget?');" style="text-align:right;margin-top:8px">{% csrf_token %}
+          <button class="btn sm danger" type="submit">Delete</button></form>
+      </div>
+    {% empty %}
+      <div class="empty">No budget set for {{ selected_month|date:"F Y" }} yet.</div>
+    {% endfor %}
+  </section>
+</div>
+
+<section class="card" style="margin-top:16px">
+  <h2>Monthly budget history</h2>
+  <div class="chart-box"><canvas id="chHistory" role="img" aria-label="Budget versus spending for the last six months"></canvas></div>
+  <p id="historyFallback" class="alert warn" hidden>The chart library could not be loaded.</p>
+</section>
+{{ history|json_script:"history-data" }}
+<style>@media(max-width:860px){#budget-grid{grid-template-columns:1fr!important}}</style>
+{% endblock %}
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+<script defer>
+window.addEventListener("load", function () {
+  var el = document.getElementById("chHistory");
+  if (!window.Chart) { document.getElementById("historyFallback").hidden = false; return; }
+  var H = JSON.parse(document.getElementById("history-data").textContent);
+  Chart.defaults.color = "#9fb1c5"; Chart.defaults.borderColor = "rgba(255,255,255,.08)";
+  new Chart(el, { type: "bar", data: { labels: H.map(function (h) { return h.label; }), datasets: [
+    { label: "Budget", data: H.map(function (h) { return h.budget; }), backgroundColor: "rgba(59,130,246,.6)", borderRadius: 4 },
+    { label: "Spent", data: H.map(function (h) { return h.spent; }), backgroundColor: "#ef4444", borderRadius: 4 }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" } }, scales: { y: { beginAtZero: true } } } });
+});
+</script>
+{% endblock %}

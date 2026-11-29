@@ -7,6 +7,10 @@ class Budget(models.Model):
     month = models.DateField(help_text="Use the first day of the month.")
     category = models.CharField(max_length=100, blank=True, default="")
     amount = models.DecimalField(max_digits=12, decimal_places=2)
+    alert_threshold = models.PositiveSmallIntegerField(
+        default=80,
+        help_text="Warn when spending reaches this percentage of the budget.",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

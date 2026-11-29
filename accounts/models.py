@@ -32,6 +32,31 @@ class UserProfile(models.Model):
         null=True
     )
 
+    # System-generated unique ID (e.g. KS000042) that can be used to log in.
+    user_code = models.CharField(
+        max_length=12,
+        unique=True,
+        null=True,
+        blank=True,
+        editable=False
+    )
+
+    # Digits-only mobile used for uniqueness checks (NULL when empty/duplicate legacy data).
+    mobile_normalized = models.CharField(
+        max_length=15,
+        unique=True,
+        null=True,
+        blank=True,
+        editable=False
+    )
+
+    def save(self, *args, **kwargs):
+        from .utils import normalize_mobile
+        if not self.user_code and self.user_id:
+            self.user_code = f"KS{self.user_id:06d}"
+        self.mobile_normalized = normalize_mobile(self.mobile) or None
+        super().save(*args, **kwargs)
+
     def __str__(self):
         return self.user.username
 

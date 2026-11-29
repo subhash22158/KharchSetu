@@ -1,0 +1,46 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#071a33">
+<title>{% block title %}KharchSetu{% endblock %} | KharchSetu</title>
+<link rel="icon" href="{% static 'image/kharchsetu-logo.jpeg' %}">
+<link rel="stylesheet" href="{% static 'css/kharchsetu.css' %}">
+{% block extra_head %}{% endblock %}
+</head>
+<body>
+{% block background %}
+<div class="bg-slides" data-base="{% static 'bg/' %}" data-count="32" data-interval="5000" aria-hidden="true"></div>
+<div class="bg-overlay" aria-hidden="true"></div>
+{% endblock %}
+{% with current=request.resolver_match.url_name %}
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="{% url 'dashboard' %}">
+      <img src="{% static 'image/kharchsetu-logo.jpeg' %}" alt="KharchSetu logo">
+      <span><strong>KharchSetu</strong><small>Personal Finance Manager</small></span>
+    </a>
+    <button class="nav-toggle" type="button" aria-label="Toggle menu" aria-expanded="false">&#9776;</button>
+    <nav class="nav" aria-label="Main">
+      <a href="{% url 'dashboard' %}" class="{% if current == 'dashboard' %}active{% endif %}">Dashboard</a>
+      <a href="{% url 'add_income' %}" class="{% if current == 'add_income' or current == 'edit_income' %}active{% endif %}">Income</a>
+      <a href="{% url 'add_expense' %}" class="{% if current == 'add_expense' or current == 'edit_expense' or current == 'create_category' %}active{% endif %}">Expenses</a>
+      <a href="{% url 'budget' %}" class="{% if current == 'budget' %}active{% endif %}">Budget</a>
+      <a href="{% url 'ledger' %}" class="{% if current == 'ledger' or current == 'transaction_detail' %}active{% endif %}">Ledger</a>
+      <a href="{% url 'profile_settings' %}" class="{% if current == 'profile_settings' or current == 'change_password' %}active{% endif %}">Profile</a>
+      <a href="{% url 'logout' %}" class="logout">Logout</a>
+    </nav>
+  </div>
+</header>
+{% endwith %}
+<main class="page">
+  {% if messages %}{% for message in messages %}<div class="alert {{ message.tags }}" role="status">{{ message }}</div>{% endfor %}{% endif %}
+  {% block content %}{% endblock %}
+</main>
+<footer class="site-foot">KharchSetu &bull; Personal Finance Manager &bull; Developed by Subhash</footer>
+<script src="{% static 'js/app.js' %}" defer></script>
+<script src="{% static 'js/slideshow.js' %}" defer></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

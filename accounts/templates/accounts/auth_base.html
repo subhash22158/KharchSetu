@@ -1,0 +1,48 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#071a33">
+<title>{% block title %}Welcome{% endblock %} | KharchSetu</title>
+<link rel="icon" href="{% static 'image/kharchsetu-logo.jpeg' %}">
+<link rel="stylesheet" href="{% static 'css/kharchsetu.css' %}">
+<style>
+.auth-wrap{min-height:100vh;display:grid;place-items:center;padding:24px 14px}
+.auth-card{width:min(460px,100%);background:var(--glass-strong);border:1px solid var(--line);border-radius:22px;padding:28px;box-shadow:var(--shadow);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.auth-card.wide{width:min(560px,100%)}
+.auth-brand{display:flex;align-items:center;gap:12px;margin-bottom:20px}
+.auth-brand img{width:48px;height:48px;border-radius:13px;object-fit:cover;background:#fff;padding:2px}
+.auth-brand strong{display:block;font-size:20px}.auth-brand small{color:var(--muted)}
+.auth-card h1{font-size:24px;margin-bottom:6px}
+.auth-card .lead{color:var(--muted);font-size:14px;margin:0 0 18px}
+.auth-links{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:16px;font-size:13px}
+.auth-links a{color:#6ee7b7;text-decoration:none;font-weight:700}
+.auth-card .btn{width:100%}
+.auth-foot{text-align:center;color:var(--muted);font-size:11px;margin-top:18px}
+.helptext,.field .helptext{display:block;color:var(--muted);font-size:11px;margin-top:4px}
+.field ul{margin:6px 0 0;padding-left:18px;color:var(--muted);font-size:11px}
+.errorlist{list-style:none;padding:0!important;margin:5px 0 0;color:#fca5a5;font-size:12px}
+.otp-input{text-align:center;font-size:28px;letter-spacing:.45em;font-weight:800}
+</style>
+{% block extra_head %}{% endblock %}
+</head>
+<body>
+<div class="bg-slides" data-base="{% static 'bg/' %}" data-count="32" data-interval="6000" aria-hidden="true"></div>
+<div class="bg-overlay" aria-hidden="true"></div>
+<div class="auth-wrap">
+  <main class="auth-card {% block card_class %}{% endblock %}">
+    <div class="auth-brand">
+      <img src="{% static 'image/kharchsetu-logo.jpeg' %}" alt="KharchSetu logo">
+      <div><strong>KharchSetu</strong><small>Personal Finance Manager</small></div>
+    </div>
+    {% if messages %}{% for message in messages %}<div class="alert {{ message.tags }}" role="status">{{ message }}</div>{% endfor %}{% endif %}
+    {% block content %}{% endblock %}
+    <div class="auth-foot">Developed by Subhash</div>
+  </main>
+</div>
+<script src="{% static 'js/app.js' %}" defer></script>
+<script src="{% static 'js/slideshow.js' %}" defer></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

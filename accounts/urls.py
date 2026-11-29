@@ -27,6 +27,12 @@ urlpatterns = [
     ),
 
     path(
+        "verify-signup-otp/",
+        views.verify_signup_otp,
+        name="verify_signup_otp"
+    ),
+
+    path(
         "verify-login-otp/",
         views.verify_login_otp,
         name="verify_login_otp"

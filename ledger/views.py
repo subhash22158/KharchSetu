@@ -89,6 +89,8 @@ def ledger_home(request):
         "date_from",
         ""
     ).strip()
+    if date_from and not _safe_date(date_from):
+        date_from = ""  # ignore malformed dates instead of crashing
     if date_from:
         transactions = transactions.filter(
             date__gte=date_from
@@ -100,6 +102,8 @@ def ledger_home(request):
         "date_to",
         ""
     ).strip()
+    if date_to and not _safe_date(date_to):
+        date_to = ""
     if date_to:
         transactions = transactions.filter(
             date__lte=date_to
@@ -243,6 +247,14 @@ def transaction_detail(
         }
     )
 
+def _safe_date(value):
+    from datetime import date as _date
+    try:
+        return _date.fromisoformat((value or "").strip())
+    except ValueError:
+        return None
+
+
 def filtered_report_transactions(request):
     qs = Ledger.objects.filter(user=request.user)
     search = request.GET.get("search", "").strip()
@@ -259,10 +271,11 @@ def filtered_report_transactions(request):
     payment_mode = request.GET.get("payment_mode", "").strip()
     if payment_mode:
         qs = qs.filter(payment_mode=payment_mode)
-    date_from = request.GET.get("date_from", "").strip()
+    # Invalid dates are ignored instead of raising a ValidationError (HTTP 500).
+    date_from = _safe_date(request.GET.get("date_from", ""))
     if date_from:
         qs = qs.filter(date__gte=date_from)
-    date_to = request.GET.get("date_to", "").strip()
+    date_to = _safe_date(request.GET.get("date_to", ""))
     if date_to:
         qs = qs.filter(date__lte=date_to)
     category = request.GET.get("category", "").strip()

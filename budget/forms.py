@@ -6,10 +6,11 @@ from expenses.models import CustomCategory, Expense
 class BudgetForm(forms.ModelForm):
     class Meta:
         model = Budget
-        fields = ["month", "category", "amount"]
+        fields = ["month", "category", "amount", "alert_threshold"]
         widgets = {
             "month": forms.DateInput(attrs={"type": "month"}),
             "amount": forms.NumberInput(attrs={"step": "0.01", "min": "0.01", "placeholder": "Enter budget amount"}),
+            "alert_threshold": forms.NumberInput(attrs={"min": "1", "max": "100"}),
         }
 
     def __init__(self, *args, user=None, **kwargs):
@@ -31,6 +32,14 @@ class BudgetForm(forms.ModelForm):
             except (ValueError, CustomCategory.DoesNotExist):
                 raise forms.ValidationError("Invalid custom category.")
             return custom.name
+        return value
+
+    def clean_alert_threshold(self):
+        value = self.cleaned_data.get("alert_threshold")
+        if value is None:
+            return 80
+        if not 1 <= value <= 100:
+            raise forms.ValidationError("Enter a percentage between 1 and 100.")
         return value
 
     def clean_amount(self):

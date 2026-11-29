@@ -3,6 +3,7 @@ from django.contrib.auth.models import User
 from django.contrib.auth.password_validation import validate_password
 
 from .models import UserProfile
+from .utils import normalize_email, normalize_mobile, validate_profile_image
 
 
 # ============================================================
@@ -37,10 +38,15 @@ class SignupForm(forms.Form):
         label="Username"
     )
 
+    profile_photo = forms.ImageField(
+        label="Profile Image (optional)",
+        required=False,
+        widget=forms.ClearableFileInput(attrs={"accept": "image/jpeg,image/png,image/webp"})
+    )
+
     password = forms.CharField(
         label="Password",
-        widget=forms.PasswordInput,
-        validators=[validate_password]
+        widget=forms.PasswordInput
     )
 
     confirm_password = forms.CharField(
@@ -63,7 +69,7 @@ class SignupForm(forms.Form):
         return username
 
     def clean_email(self):
-        email = self.cleaned_data["email"].strip().lower()
+        email = normalize_email(self.cleaned_data["email"])
 
         # Case-insensitive email check
         if User.objects.filter(
@@ -84,7 +90,19 @@ class SignupForm(forms.Form):
                 "Mobile number must contain only numbers."
             )
 
+        normalized = normalize_mobile(mobile)
+        if len(normalized) < 10:
+            raise forms.ValidationError("Please enter a valid mobile number.")
+        if UserProfile.objects.filter(mobile_normalized=normalized).exists():
+            raise forms.ValidationError("This mobile number is already registered.")
+
         return mobile
+
+    def clean_profile_photo(self):
+        photo = self.cleaned_data.get("profile_photo")
+        if photo:
+            validate_profile_image(photo)
+        return photo
 
     def clean(self):
         cleaned_data = super().clean()
@@ -101,6 +119,16 @@ class SignupForm(forms.Form):
                 raise forms.ValidationError(
                     "Passwords do not match."
                 )
+
+        if password:
+            candidate = User(
+                username=cleaned_data.get("username", ""),
+                email=cleaned_data.get("email", ""),
+            )
+            try:
+                validate_password(password, user=candidate)
+            except forms.ValidationError as exc:
+                self.add_error("password", exc)
 
         return cleaned_data
 
@@ -233,36 +261,22 @@ class ProfileSettingsForm(forms.ModelForm):
                 "Please enter a valid mobile number."
             )
 
+        normalized = normalize_mobile(mobile)
+        clash = UserProfile.objects.filter(mobile_normalized=normalized)
+        if self.instance and self.instance.pk:
+            clash = clash.exclude(pk=self.instance.pk)
+        if clash.exists():
+            raise forms.ValidationError("This mobile number is already registered to another account.")
+
         return mobile
 
     def clean_profile_photo(self):
 
-        photo = self.cleaned_data.get(
-            "profile_photo"
-        )
+        photo = self.cleaned_data.get("profile_photo")
 
-        if photo:
-
-            # Maximum 5 MB
-            if photo.size > 5 * 1024 * 1024:
-
-                raise forms.ValidationError(
-                    "Profile photo must be smaller than 5 MB."
-                )
-
-            allowed_types = [
-                "image/jpeg",
-                "image/png",
-                "image/webp"
-            ]
-
-            if hasattr(photo, "content_type"):
-
-                if photo.content_type not in allowed_types:
-
-                    raise forms.ValidationError(
-                        "Please upload JPG, PNG or WEBP image."
-                    )
+        # Only validate a newly uploaded file (not an existing stored one / a clear request).
+        if photo and hasattr(photo, "content_type"):
+            validate_profile_image(photo)
 
         return photo
 

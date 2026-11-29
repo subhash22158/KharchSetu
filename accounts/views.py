@@ -1,5 +1,9 @@
-import random
+import hmac
+import logging
 import os
+import random
+import secrets
+import time
 import threading
 import base64
 import urllib.parse
@@ -7,7 +11,13 @@ import urllib.request
 import urllib.error
 from datetime import timedelta
 
+from django.conf import settings
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.hashers import make_password
+from django.core.files.base import ContentFile
+from django.core.files.storage import default_storage
+from django.db import IntegrityError, transaction
+from django.db.models import Q
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.models import User
 from django.contrib.auth import update_session_auth_hash
@@ -29,140 +39,296 @@ from .models import (
     LoginOTP,
     PasswordResetOTP
 )
+from .utils import (
+    clear_failures,
+    generate_otp,
+    hash_otp,
+    is_locked,
+    normalize_email,
+    normalize_mobile,
+    otp_matches,
+    register_failure,
+)
+
+logger = logging.getLogger("accounts")
 
 
 # ============================================================
-# SIGNUP
+# EMAIL OTP DELIVERY (never logs the OTP, never fakes success)
+# ============================================================
+
+OTP_TTL_SECONDS = 10 * 60
+OTP_RESEND_COOLDOWN = 60
+OTP_MAX_ATTEMPTS = 5
+
+
+def _send_email_otp(email, otp, name, purpose):
+    """Send an OTP by email. Returns True only if the mail backend accepted it."""
+    try:
+        send_mail(
+            subject=f"KharchSetu {purpose} OTP",
+            message=(
+                f"Hello {name},\n\n"
+                f"Your KharchSetu {purpose.lower()} OTP is: {otp}\n\n"
+                f"It is valid for {OTP_TTL_SECONDS // 60} minutes. Never share it with anyone.\n"
+                "If you did not request this, please ignore this email.\n\n"
+                "Regards,\nKharchSetu\nDeveloped by Subhash"
+            ),
+            from_email=None,
+            recipient_list=[email],
+            fail_silently=False,
+        )
+        return True
+    except Exception:
+        # The OTP is deliberately not part of this log line.
+        logger.exception("Email OTP delivery failed (purpose=%s)", purpose)
+        return False
+
+
+def _mask_email(email):
+    name, _, domain = email.partition("@")
+    return (name[:2] + "***@" + domain) if domain else "your email"
+
+
+# ============================================================
+# SIGNUP  (details -> email OTP -> account created)
 # ============================================================
 
 def signup(request):
 
+    if request.user.is_authenticated:
+        return redirect("dashboard")
+
     if request.method == "POST":
 
-        form = SignupForm(request.POST)
+        form = SignupForm(request.POST, request.FILES)
 
         if form.is_valid():
 
-            user = User.objects.create_user(
-                username=form.cleaned_data["username"],
-                email=form.cleaned_data["email"],
-                password=form.cleaned_data["password"]
-            )
+            cd = form.cleaned_data
+            otp = generate_otp()
+            salt = secrets.token_hex(8)
 
-            UserProfile.objects.create(
-                user=user,
-                full_name=form.cleaned_data["full_name"],
-                age=form.cleaned_data["age"],
-                mobile=form.cleaned_data["mobile"]
-            )
+            photo_path = ""
+            photo = cd.get("profile_photo")
+            if photo:
+                ext = os.path.splitext(photo.name)[1].lower()
+                if ext not in (".jpg", ".jpeg", ".png", ".webp"):
+                    ext = ".jpg"
+                photo_path = default_storage.save(
+                    f"signup_tmp/{secrets.token_hex(12)}{ext}", photo
+                )
 
-            return redirect("login")
+            if not _send_email_otp(cd["email"], otp, cd["full_name"], "Registration"):
+                if photo_path:
+                    default_storage.delete(photo_path)
+                form.add_error(
+                    None,
+                    "We could not send the verification email. Please check the email "
+                    "address and try again, or contact the administrator if this continues."
+                )
+            else:
+                request.session["pending_signup"] = {
+                    "full_name": cd["full_name"],
+                    "age": cd["age"],
+                    "email": cd["email"],
+                    "mobile": cd["mobile"],
+                    "username": cd["username"],
+                    "password_hash": make_password(cd["password"]),
+                    "photo_path": photo_path,
+                    "otp_hash": hash_otp(otp, salt),
+                    "salt": salt,
+                    "expires": time.time() + OTP_TTL_SECONDS,
+                    "sent_at": time.time(),
+                    "attempts": 0,
+                }
+                return redirect("verify_signup_otp")
 
     else:
 
         form = SignupForm()
 
-    return render(
-        request,
-        "accounts/signup.html",
-        {
-            "form": form
-        }
+    return render(request, "accounts/Signup.html", {"form": form})
+
+
+def _clear_pending_signup(request):
+    pending = request.session.pop("pending_signup", None)
+    if pending and pending.get("photo_path"):
+        default_storage.delete(pending["photo_path"])
+
+
+def verify_signup_otp(request):
+
+    pending = request.session.get("pending_signup")
+    if not pending:
+        return redirect("signup")
+
+    ctx = {
+        "heading": "Verify your email",
+        "subtext": f"Enter the 6-digit code we sent to {_mask_email(pending['email'])}.",
+        "action_url": "verify_signup_otp",
+        "can_resend": True,
+    }
+
+    if request.method != "POST":
+        return render(request, "accounts/verify_otp.html", ctx)
+
+    # ---- resend ----
+    if request.POST.get("action") == "resend":
+        wait = OTP_RESEND_COOLDOWN - (time.time() - pending["sent_at"])
+        if wait > 0:
+            ctx["error"] = f"Please wait {int(wait) + 1} seconds before requesting another code."
+            return render(request, "accounts/verify_otp.html", ctx)
+        otp = generate_otp()
+        salt = secrets.token_hex(8)
+        if not _send_email_otp(pending["email"], otp, pending["full_name"], "Registration"):
+            ctx["error"] = "We could not send the email right now. Please try again shortly."
+            return render(request, "accounts/verify_otp.html", ctx)
+        pending.update(otp_hash=hash_otp(otp, salt), salt=salt, sent_at=time.time(),
+                       expires=time.time() + OTP_TTL_SECONDS, attempts=0)
+        request.session["pending_signup"] = pending
+        ctx["info"] = "A new code has been sent."
+        return render(request, "accounts/verify_otp.html", ctx)
+
+    # ---- verify ----
+    if time.time() > pending["expires"]:
+        _clear_pending_signup(request)
+        messages.error(request, "The code has expired. Please register again.")
+        return redirect("signup")
+
+    if pending["attempts"] >= OTP_MAX_ATTEMPTS:
+        _clear_pending_signup(request)
+        messages.error(request, "Too many incorrect codes. Please register again.")
+        return redirect("signup")
+
+    if not otp_matches(request.POST.get("otp"), pending["otp_hash"], pending["salt"]):
+        pending["attempts"] += 1
+        request.session["pending_signup"] = pending
+        left = OTP_MAX_ATTEMPTS - pending["attempts"]
+        ctx["error"] = f"Incorrect code. {left} attempt(s) remaining."
+        return render(request, "accounts/verify_otp.html", ctx)
+
+    # Re-check uniqueness: someone may have registered while the OTP was pending.
+    from .utils import normalize_mobile
+    if (
+        User.objects.filter(username__iexact=pending["username"]).exists()
+        or User.objects.filter(email__iexact=pending["email"]).exists()
+        or UserProfile.objects.filter(mobile_normalized=normalize_mobile(pending["mobile"])).exists()
+    ):
+        _clear_pending_signup(request)
+        messages.error(request, "That username, email or mobile number was just registered. Please try again.")
+        return redirect("signup")
+
+    try:
+        with transaction.atomic():
+            user = User(username=pending["username"], email=pending["email"],
+                        password=pending["password_hash"])
+            user.save()
+            profile = UserProfile(
+                user=user,
+                full_name=pending["full_name"],
+                age=pending["age"],
+                mobile=pending["mobile"],
+                email_verified=True,
+            )
+            if pending.get("photo_path") and default_storage.exists(pending["photo_path"]):
+                with default_storage.open(pending["photo_path"], "rb") as fh:
+                    profile.profile_photo.save(
+                        os.path.basename(pending["photo_path"]), ContentFile(fh.read()), save=False
+                    )
+            profile.save()
+    except IntegrityError:
+        _clear_pending_signup(request)
+        messages.error(request, "That username, email or mobile number is already registered.")
+        return redirect("signup")
+
+    _clear_pending_signup(request)
+    messages.success(request, f"Account created. Your User ID is {profile.user_code}. Please log in.")
+    return redirect("login")
+
+
+# ============================================================
+# LOGIN  (username / user ID / email / mobile + password)
+# ============================================================
+
+def _candidate_users(identifier):
+    ident = identifier.strip()
+    query = (
+        Q(username__iexact=ident)
+        | Q(email__iexact=normalize_email(ident))
+        | Q(userprofile__user_code__iexact=ident)
     )
+    normalized = normalize_mobile(ident)
+    if len(normalized) >= 10:
+        query |= Q(userprofile__mobile_normalized=normalized)
+    return list(User.objects.filter(query, is_active=True).distinct()[:5])
 
 
-# ============================================================
-# LOGIN
-# ============================================================
+def _authenticate_identifier(request, identifier, password):
+    """Authenticate against the *same* account the identifier points to.
+    The password is always checked by Django's auth backend for that account."""
+    for candidate in _candidate_users(identifier):
+        user = authenticate(request, username=candidate.username, password=password)
+        if user is not None and user.pk == candidate.pk:
+            return user
+    return None
+
 
 def user_login(request):
 
+    if request.user.is_authenticated:
+        return redirect("dashboard")
+
     if request.method == "POST":
 
-        username = request.POST.get(
-            "username",
-            ""
-        ).strip()
+        identifier = (request.POST.get("identifier") or request.POST.get("username") or "").strip()
+        password = request.POST.get("password", "")
 
-        password = request.POST.get(
-            "password",
-            ""
-        )
+        if not identifier or not password:
+            return render(request, "accounts/login.html", {"error": "Enter your login ID and password."})
 
-        user = authenticate(
-            request,
-            username=username,
-            password=password
-        )
+        if is_locked(request, identifier):
+            return render(request, "accounts/login.html", {
+                "error": "Too many failed attempts. Please wait 15 minutes and try again."
+            })
+
+        user = _authenticate_identifier(request, identifier, password)
 
         if user is None:
+            register_failure(request, identifier)
+            return render(request, "accounts/login.html", {
+                "error": "Incorrect login ID or password. Please try again."
+            })
 
-            return render(
-                request,
-                "accounts/login.html",
-                {
-                    "error":
-                    "Incorrect username or password. Please try again."
-                }
-            )
+        clear_failures(request, identifier)
 
-        LoginOTP.objects.filter(
-            user=user
-        ).delete()
+        # Optional: set LOGIN_OTP_REQUIRED = False in settings to skip the email OTP step.
+        if not getattr(settings, "LOGIN_OTP_REQUIRED", True):
+            login(request, user)
+            return redirect("dashboard")
 
-        otp = str(
-            random.randint(
-                100000,
-                999999
-            )
-        )
+        if not user.email:
+            return render(request, "accounts/login.html", {
+                "error": "No email is registered for this account, so the login OTP cannot be sent."
+            })
 
-        LoginOTP.objects.create(
-            user=user,
-            otp=otp
-        )
+        otp = generate_otp()
+        LoginOTP.objects.filter(user=user).delete()
+        LoginOTP.objects.create(user=user, otp=otp)
 
-        print("================================")
-        print("KHARCHSETU LOGIN OTP:", otp)
-        print("================================")
+        if not _send_email_otp(user.email, otp, user.username, "Login"):
+            LoginOTP.objects.filter(user=user).delete()
+            return render(request, "accounts/login.html", {
+                "error": "We could not send the login OTP email. Please try again, or contact the administrator."
+            })
 
-        # Send email in the background so a slow SMTP server does not hold
-        # the login request open. Email delivery itself still depends on the provider.
-        if user.email:
-            email_kwargs = {
-                "subject": "KharchSetu Login OTP",
-                "message": (
-                    f"Hello {user.username},\n\n"
-                    f"Your KharchSetu login OTP is: {otp}\n\n"
-                    "This OTP is valid for 5 minutes.\n\n"
-                    "If you did not try to login, please ignore this email.\n\n"
-                    "Regards,\nKharchSetu\nDeveloped by Subhash"
-                ),
-                "from_email": None,
-                "recipient_list": [user.email],
-                "fail_silently": True,
-            }
-            threading.Thread(
-                target=send_mail,
-                kwargs=email_kwargs,
-                daemon=True,
-                name="kharchsetu-login-otp-email",
-            ).start()
-
-        request.session[
-            "otp_user_id"
-        ] = user.id
+        request.session["otp_user_id"] = user.id
         request.session["login_otp_attempts"] = 0
         request.session.set_expiry(10 * 60)
 
-        return redirect(
-            "verify_login_otp"
-        )
+        return redirect("verify_login_otp")
 
-    return render(
-        request,
-        "accounts/login.html"
-    )
+    return render(request, "accounts/login.html")
 
 
 # ============================================================
@@ -171,112 +337,53 @@ def user_login(request):
 
 def verify_login_otp(request):
 
-    user_id = request.session.get(
-        "otp_user_id"
-    )
-
+    user_id = request.session.get("otp_user_id")
     if not user_id:
+        return redirect("login")
 
-        return redirect(
-            "login"
-        )
+    user = User.objects.filter(id=user_id, is_active=True).first()
+    if user is None:
+        return redirect("login")
 
-    try:
+    ctx = {
+        "heading": "Verify login",
+        "subtext": f"Enter the 6-digit code we sent to {_mask_email(user.email)}.",
+        "action_url": "verify_login_otp",
+        "can_resend": False,
+    }
 
-        user = User.objects.get(
-            id=user_id
-        )
+    if request.method != "POST":
+        return render(request, "accounts/verify_otp.html", ctx)
 
-    except User.DoesNotExist:
+    attempts = request.session.get("login_otp_attempts", 0)
+    if attempts >= OTP_MAX_ATTEMPTS:
+        LoginOTP.objects.filter(user=user, is_verified=False).delete()
+        request.session.pop("otp_user_id", None)
+        request.session.pop("login_otp_attempts", None)
+        messages.error(request, "Too many incorrect OTP attempts. Please log in again.")
+        return redirect("login")
 
-        return redirect(
-            "login"
-        )
+    otp_record = LoginOTP.objects.filter(user=user, is_verified=False).order_by("-created_at").first()
+    if otp_record is None:
+        ctx["error"] = "OTP not found. Please log in again."
+        return render(request, "accounts/verify_otp.html", ctx)
 
-    if request.method == "POST":
+    if timezone.now() > otp_record.created_at + timedelta(minutes=5):
+        otp_record.delete()
+        ctx["error"] = "OTP has expired. Please log in again."
+        return render(request, "accounts/verify_otp.html", ctx)
 
-        entered_otp = request.POST.get(
-            "otp",
-            ""
-        ).strip()
-        attempts = request.session.get("login_otp_attempts", 0)
-        if attempts >= 5:
-            LoginOTP.objects.filter(user=user, is_verified=False).delete()
-            request.session.pop("otp_user_id", None)
-            request.session.pop("login_otp_attempts", None)
-            return render(request, "accounts/verify_otp.html", {"error": "Too many incorrect OTP attempts. Please login again."})
+    entered = request.POST.get("otp", "").strip()
+    if hmac.compare_digest(entered, otp_record.otp):
+        otp_record.delete()  # single use
+        request.session.pop("otp_user_id", None)
+        request.session.pop("login_otp_attempts", None)
+        login(request, user)  # rotates the session key
+        return redirect("dashboard")
 
-        try:
-
-            otp_record = LoginOTP.objects.filter(
-                user=user,
-                is_verified=False
-            ).latest(
-                "created_at"
-            )
-
-        except LoginOTP.DoesNotExist:
-
-            return render(
-                request,
-                "accounts/verify_otp.html",
-                {
-                    "error":
-                    "OTP not found. Please login again."
-                }
-            )
-
-        if timezone.now() > (
-            otp_record.created_at
-            + timedelta(minutes=5)
-        ):
-
-            otp_record.delete()
-
-            return render(
-                request,
-                "accounts/verify_otp.html",
-                {
-                    "error":
-                    "OTP has expired. Please login again."
-                }
-            )
-
-        if entered_otp == otp_record.otp:
-
-            otp_record.is_verified = True
-
-            otp_record.save()
-
-            login(
-                request,
-                user
-            )
-
-            request.session.pop(
-                "otp_user_id",
-                None
-            )
-            request.session.pop("login_otp_attempts", None)
-
-            return redirect(
-                "dashboard"
-            )
-
-        request.session["login_otp_attempts"] = attempts + 1
-        return render(
-            request,
-            "accounts/verify_otp.html",
-            {
-                "error":
-                f"Incorrect OTP. Please try again. {4 - attempts} attempts remaining."
-            }
-        )
-
-    return render(
-        request,
-        "accounts/verify_otp.html"
-    )
+    request.session["login_otp_attempts"] = attempts + 1
+    ctx["error"] = f"Incorrect OTP. {OTP_MAX_ATTEMPTS - attempts - 1} attempt(s) remaining."
+    return render(request, "accounts/verify_otp.html", ctx)
 
 
 def _send_sms_otp(destination, otp):
@@ -489,12 +596,7 @@ def send_password_reset_otp(request):
     # GENERATE NEW 6-DIGIT OTP
     # ========================================================
 
-    otp = str(
-        random.randint(
-            100000,
-            999999
-        )
-    )
+    otp = generate_otp()
 
     # ========================================================
     # SAVE OTP
@@ -562,14 +664,6 @@ Developed by Subhash
             request.session.pop("password_reset_email", None)
             return render(request, "accounts/forgot_password_choice.html", {"error": "We could not send the email OTP. Check email SMTP settings or try again later."})
 
-        print("================================")
-        print("KHARCHSETU PASSWORD RESET OTP")
-        print("USER:", user.username)
-        print("METHOD: EMAIL")
-        print("EMAIL:", user.email)
-        print("OTP:", otp)
-        print("EMAIL SENT")
-        print("================================")
 
     # ========================================================
     # MOBILE OTP
