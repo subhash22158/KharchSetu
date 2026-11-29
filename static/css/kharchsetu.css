@@ -123,3 +123,9 @@ select option{color:#0b1b30}
 
 /* ---------- print ---------- */
 @media print{.topbar,.bg-slides,.bg-overlay,.no-print{display:none!important}body{background:#fff;color:#000}.card{box-shadow:none;background:#fff;border-color:#ccc;break-inside:avoid}}
+
+/* ---------- chart header stats ---------- */
+.mini-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:-4px 0 12px}
+.mini-stats div{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
+.mini-stats small{display:block;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+.mini-stats b{display:block;font-size:14px;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis}

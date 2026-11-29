@@ -16,10 +16,11 @@
 
 <div class="card no-print" style="margin-bottom:16px">
   <div class="chips" role="group" aria-label="Date range">
-    {% for key, label in ranges %}<a class="chip {% if range_key == key %}active{% endif %}" href="?range={{ key }}">{{ label }}</a>{% endfor %}
+    {% for key, label in ranges %}<a class="chip {% if range_key == key %}active{% endif %}" href="?range={{ key }}&group={{ group_key }}">{{ label }}</a>{% endfor %}
   </div>
   <form class="range-form" method="get" style="margin-top:12px">
     <input type="hidden" name="range" value="custom">
+    <input type="hidden" name="group" value="{{ group_key }}">
     <label class="sr-only" for="f-from">From</label>
     <input class="input" id="f-from" type="date" name="from" value="{{ range_start|date:'Y-m-d' }}" required>
     <span style="color:var(--muted)">to</span>
@@ -27,6 +28,12 @@
     <input class="input" id="f-to" type="date" name="to" value="{{ range_end|date:'Y-m-d' }}" required>
     <button class="btn sm ghost" type="submit">Apply custom range</button>
   </form>
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px">
+    <span style="color:var(--muted);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em">Group charts by</span>
+    <div class="chips" role="group" aria-label="Chart grouping">
+      {% for key, label in groups %}<a class="chip {% if group_key == key %}active{% endif %}" href="?{{ base_qs }}&group={{ key }}">{{ label }}</a>{% endfor %}
+    </div>
+  </div>
 </div>
 
 <section class="grid g-4" aria-label="Summary">
@@ -61,10 +68,14 @@
 {% else %}
   {% if not has_range_data %}<div class="alert warn" style="margin-top:16px">No transactions in the selected date range. Try a longer range.</div>{% endif %}
   <section class="grid g-2" style="margin-top:16px" aria-label="Charts">
-    <div class="card"><h2>Income vs expense</h2><div class="chart-box"><canvas id="chCompare" role="img" aria-label="Income versus expense chart"></canvas></div></div>
-    <div class="card"><h2>Savings trend</h2><div class="chart-box"><canvas id="chSavings" role="img" aria-label="Savings trend chart"></canvas></div></div>
-    <div class="card"><h2>Income graph</h2><div class="chart-box"><canvas id="chIncome" role="img" aria-label="Income graph"></canvas></div></div>
-    <div class="card"><h2>Expense graph</h2><div class="chart-box"><canvas id="chExpense" role="img" aria-label="Expense graph"></canvas></div></div>
+    <div class="card"><h2>Income vs expense &mdash; {{ chart_data.group|lower }}</h2><div class="chart-box"><canvas id="chCompare" role="img" aria-label="Income versus expense chart"></canvas></div></div>
+    <div class="card"><h2>Savings trend &mdash; {{ chart_data.group|lower }}</h2><div class="chart-box"><canvas id="chSavings" role="img" aria-label="Savings trend chart"></canvas></div></div>
+    <div class="card"><h2>Income &mdash; {{ chart_data.group|lower }}</h2>
+      <div class="mini-stats"><div><small>Total</small><b>&#8377;{{ income_stats.total|floatformat:2 }}</b></div><div><small>Average</small><b>&#8377;{{ income_stats.average|floatformat:2 }}</b></div><div><small>Highest</small><b>&#8377;{{ income_stats.highest|floatformat:2 }}</b></div></div>
+      <div class="chart-box"><canvas id="chIncome" role="img" aria-label="Income chart"></canvas></div></div>
+    <div class="card"><h2>Expense &mdash; {{ chart_data.group|lower }}</h2>
+      <div class="mini-stats"><div><small>Total</small><b>&#8377;{{ expense_stats.total|floatformat:2 }}</b></div><div><small>Average</small><b>&#8377;{{ expense_stats.average|floatformat:2 }}</b></div><div><small>Highest</small><b>&#8377;{{ expense_stats.highest|floatformat:2 }}</b></div></div>
+      <div class="chart-box"><canvas id="chExpense" role="img" aria-label="Expense chart"></canvas></div></div>
     <div class="card"><h2>Expenses by category</h2><div class="chart-box"><canvas id="chCategory" role="img" aria-label="Category-wise expense doughnut chart"></canvas></div></div>
     <div class="card"><h2>Payment modes</h2><div class="chart-box"><canvas id="chPayment" role="img" aria-label="Payment mode distribution chart"></canvas></div></div>
   </section>

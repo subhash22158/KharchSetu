@@ -55,3 +55,6 @@ and `mobile_normalized` and back-fills them; legacy duplicate mobile numbers kee
 - Forgot-password: still reveals whether an account exists; mobile verification at signup; verified email/mobile change flow.
 - Branded PDF (logo, page numbers, charts) and PDF/ledger improvements: existing ledger PDF/Excel left as-is.
 - Email OTP delivery, SMS OTP: BLOCKED (no SMTP/Twilio credentials). Responsive/browser/console testing: NOT done.
+
+## Update: chart grouping
+Income/expense charts can be grouped Daily/Weekly/Monthly/Yearly (`?group=`), plus an "All time" range and total/average/highest stats per chart. UNTESTED like the rest.

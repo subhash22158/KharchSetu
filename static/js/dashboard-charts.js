@@ -21,10 +21,11 @@
   make("chSavings", { type: "line", data: { labels: D.labels, datasets: [
     { label: "Savings", data: D.savings, borderColor: C.balance, backgroundColor: "rgba(59,130,246,.15)", fill: true, tension: .35, pointRadius: 2 }] },
     options: Object.assign(opts(), { scales: { y: { ticks: { callback: money } }, x: axes.x } }) });
-  make("chIncome", { type: "line", data: { labels: D.labels, datasets: [
-    { label: "Income", data: D.income, borderColor: C.income, backgroundColor: "rgba(34,197,94,.15)", fill: true, tension: .35, pointRadius: 2 }] }, options: opts() });
-  make("chExpense", { type: "line", data: { labels: D.labels, datasets: [
-    { label: "Expense", data: D.expense, borderColor: C.expense, backgroundColor: "rgba(239,68,68,.15)", fill: true, tension: .35, pointRadius: 2 }] }, options: opts() });
+  var single = Object.assign(opts(), { plugins: { legend: { display: false } } });
+  make("chIncome", { type: "bar", data: { labels: D.labels, datasets: [
+    { label: "Income (" + D.group + ")", data: D.income, backgroundColor: C.income, borderRadius: 5, maxBarThickness: 46 }] }, options: single });
+  make("chExpense", { type: "bar", data: { labels: D.labels, datasets: [
+    { label: "Expense (" + D.group + ")", data: D.expense, backgroundColor: C.expense, borderRadius: 5, maxBarThickness: 46 }] }, options: single });
 
   function ring(id, block, empty) {
     var el = document.getElementById(id); if (!el) return;

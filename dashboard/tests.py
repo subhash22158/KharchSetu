@@ -56,3 +56,27 @@ class DashboardTests(TestCase):
         self.client.login(username="a", password="Pass-Word#1234")
         r = self.client.get(reverse("download_pdf_report"), {"date_from": "garbage"})
         self.assertEqual(r.status_code, 200)
+
+
+class GroupingTests(TestCase):
+    def setUp(self):
+        self.u = User.objects.create_user("g", "g@example.com", "Pass-Word#1234")
+        today = date.today()
+        for back, amt in ((0, "100"), (8, "50"), (40, "70"), (400, "10")):
+            Income.objects.create(user=self.u, amount=Decimal(amt), income_type="Salary", date=today - timedelta(days=back))
+            Expense.objects.create(user=self.u, amount=Decimal(amt), category="Food", payment_mode="UPI", date=today - timedelta(days=back))
+        self.client.login(username="g", password="Pass-Word#1234")
+
+    def test_every_grouping_and_all_time_renders_and_totals_match(self):
+        for group in ("day", "week", "month", "year", "bogus"):
+            for rng in ("30d", "1y", "all"):
+                r = self.client.get(reverse("dashboard"), {"range": rng, "group": group})
+                self.assertEqual(r.status_code, 200, (group, rng))
+                data = r.context["chart_data"]
+                self.assertAlmostEqual(sum(data["income"]), data["income_stats"]["total"], places=2)
+                self.assertEqual(len(data["labels"]), len(data["income"]))
+
+    def test_all_time_yearly_has_one_bar_per_year(self):
+        r = self.client.get(reverse("dashboard"), {"range": "all", "group": "year"})
+        self.assertEqual(r.context["group_key"], "year")
+        self.assertEqual(round(sum(r.context["chart_data"]["income"])), 230)

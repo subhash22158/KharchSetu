@@ -32,9 +32,11 @@ def _parse_date(value):
         return None
 
 
-def resolve_range(request, today):
+def resolve_range(request, today, earliest=None):
     """Return (key, start, end) from the query string; falls back to 30 days."""
     key = request.GET.get("range", "30d")
+    if key == "all":
+        return "all", min(earliest or today, today), today
     if key == "custom":
         start, end = _parse_date(request.GET.get("from")), _parse_date(request.GET.get("to"))
         if start and end:
@@ -47,38 +49,90 @@ def resolve_range(request, today):
     return key, today - timedelta(days=RANGES[key][1] - 1), today
 
 
-def _buckets(start, end):
-    """Day buckets for short ranges, month buckets for long ones."""
-    if (end - start).days <= 62:
-        keys, d = [], start
-        while d <= end:
-            keys.append((d, d.strftime("%d %b")))
-            d += timedelta(days=1)
-        return "day", keys
-    keys, y, m = [], start.year, start.month
-    while (y, m) <= (end.year, end.month):
-        keys.append((date(y, m, 1), date(y, m, 1).strftime("%b %Y")))
-        m += 1
-        if m == 13:
-            y, m = y + 1, 1
-    return "month", keys
+GROUPS = OrderedDict([("day", "Daily"), ("week", "Weekly"), ("month", "Monthly"), ("year", "Yearly")])
+MAX_BUCKETS = 120
+
+
+def _bucket_start(d, mode):
+    if mode == "week":
+        return d - timedelta(days=d.weekday())  # Monday
+    if mode == "month":
+        return d.replace(day=1)
+    if mode == "year":
+        return d.replace(month=1, day=1)
+    return d
+
+
+def _next_bucket(d, mode):
+    if mode == "day":
+        return d + timedelta(days=1)
+    if mode == "week":
+        return d + timedelta(days=7)
+    if mode == "month":
+        return date(d.year + (d.month == 12), d.month % 12 + 1, 1)
+    return date(d.year + 1, 1, 1)
+
+
+def _label(d, mode):
+    if mode == "day":
+        return d.strftime("%d %b")
+    if mode == "week":
+        return "Wk " + d.strftime("%d %b")
+    if mode == "month":
+        return d.strftime("%b %Y")
+    return str(d.year)
+
+
+def pick_group(requested, start, end):
+    """Use the requested grouping if valid; otherwise choose one that suits the span.
+    Falls back to a coarser grouping when it would produce too many bars."""
+    span = (end - start).days + 1
+    mode = requested if requested in GROUPS else (
+        "day" if span <= 31 else "week" if span <= 120 else "month"
+    )
+    order = list(GROUPS)
+    while mode != "year" and len(_buckets(start, end, mode)) > MAX_BUCKETS:
+        mode = order[order.index(mode) + 1]
+    return mode
+
+
+def _buckets(start, end, mode):
+    keys, d = [], _bucket_start(start, mode)
+    while d <= end:
+        keys.append((d, _label(d, mode)))
+        d = _next_bucket(d, mode)
+    return keys
 
 
 def _series(rows, mode, keys):
     totals = defaultdict(lambda: ZERO)
     for day, amount in rows:
-        totals[day if mode == "day" else day.replace(day=1)] += amount
+        totals[_bucket_start(day, mode)] += amount
     return [totals[k] for k, _ in keys]
+
+
+def _stats(values):
+    nums = [float(v) for v in values]
+    total = sum(nums)
+    return {
+        "total": round(total, 2),
+        "average": round(total / len(nums), 2) if nums else 0,
+        "highest": round(max(nums), 2) if nums else 0,
+    }
 
 
 @login_required
 def dashboard_home(request):
     user = request.user
     today = timezone.localdate()
-    range_key, start, end = resolve_range(request, today)
-
     incomes = Income.objects.filter(user=user)
     expenses = Expense.objects.filter(user=user)
+
+    first_dates = [d for d in (
+        incomes.order_by("date").values_list("date", flat=True).first(),
+        expenses.order_by("date").values_list("date", flat=True).first(),
+    ) if d]
+    range_key, start, end = resolve_range(request, today, min(first_dates) if first_dates else None)
 
     # ----- all-time balance & this-month figures -----
     all_income = incomes.aggregate(t=Sum("amount"))["t"] or ZERO
@@ -94,7 +148,8 @@ def dashboard_home(request):
     range_income = r_income.aggregate(t=Sum("amount"))["t"] or ZERO
     range_expense = r_expense.aggregate(t=Sum("amount"))["t"] or ZERO
 
-    mode, keys = _buckets(start, end)
+    mode = pick_group(request.GET.get("group"), start, end)
+    keys = _buckets(start, end, mode)
     inc_series = _series(r_income.values_list("date", "amount"), mode, keys)
     exp_series = _series(r_expense.values_list("date", "amount"), mode, keys)
     savings_series = [i - e for i, e in zip(inc_series, exp_series)]
@@ -130,11 +185,20 @@ def dashboard_home(request):
     if overall:
         budget_state = "over" if budget_percent >= 100 else ("warn" if budget_percent >= threshold else "ok")
 
+    # Query string that keeps the selected range when only the grouping changes.
+    if range_key == "custom":
+        base_qs = f"range=custom&from={start.isoformat()}&to={end.isoformat()}"
+    else:
+        base_qs = f"range={range_key}"
+
     chart_data = {
         "labels": [label for _, label in keys],
         "income": [float(v) for v in inc_series],
         "expense": [float(v) for v in exp_series],
         "savings": [float(v) for v in savings_series],
+        "group": GROUPS[mode],
+        "income_stats": _stats(inc_series),
+        "expense_stats": _stats(exp_series),
         "categories": {
             "labels": [row["category"] or "Other" for row in categories],
             "values": [float(row["total"] or 0) for row in categories],
@@ -147,7 +211,12 @@ def dashboard_home(request):
     }
 
     return render(request, "dashboard/dashboard.html", {
-        "ranges": [(k, v[0]) for k, v in RANGES.items()],
+        "ranges": [(k, v[0]) for k, v in RANGES.items()] + [("all", "All time")],
+        "groups": list(GROUPS.items()),
+        "group_key": mode,
+        "base_qs": base_qs,
+        "income_stats": chart_data["income_stats"],
+        "expense_stats": chart_data["expense_stats"],
         "range_key": range_key,
         "range_start": start,
         "range_end": end,
