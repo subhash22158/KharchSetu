@@ -80,3 +80,33 @@ class GroupingTests(TestCase):
         r = self.client.get(reverse("dashboard"), {"range": "all", "group": "year"})
         self.assertEqual(r.context["group_key"], "year")
         self.assertEqual(round(sum(r.context["chart_data"]["income"])), 230)
+
+
+class ReportTests(TestCase):
+    def setUp(self):
+        from ledger.models import Ledger
+        self.a = User.objects.create_user("ra", "ra@example.com", "Pass-Word#1234")
+        self.b = User.objects.create_user("rb", "rb@example.com", "Pass-Word#1234")
+        today = date.today()
+        for amt in ("10", "20", "30", "100"):
+            Ledger.objects.create(user=self.a, transaction_type="Expense", amount=Decimal(amt), date=today, category="Food", payment_mode="UPI")
+        Ledger.objects.create(user=self.a, transaction_type="Income", amount=Decimal("500"), date=today, income_type="Salary", payment_mode="Cash")
+        Ledger.objects.create(user=self.b, transaction_type="Expense", amount=Decimal("77777"), date=today, category="Secret")
+
+    def test_requires_login(self):
+        self.assertEqual(self.client.get(reverse("reports")).status_code, 302)
+
+    def test_report_uses_only_own_rows_and_histogram_counts_everything(self):
+        self.client.login(username="ra", password="Pass-Word#1234")
+        r = self.client.get(reverse("reports"), {"bins": "5"})
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.context["count"], 5)
+        self.assertNotContains(r, "77777")
+        h = r.context["data"]["histogram"]
+        self.assertEqual(sum(h["income"]) + sum(h["expense"]), 5)
+        self.assertEqual(len(h["labels"]), 5)
+
+    def test_bad_filters_do_not_crash(self):
+        self.client.login(username="ra", password="Pass-Word#1234")
+        r = self.client.get(reverse("reports"), {"date_from": "x", "bins": "abc", "transaction_type": "Hack"})
+        self.assertEqual(r.status_code, 200)

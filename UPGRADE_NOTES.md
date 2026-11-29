@@ -58,3 +58,6 @@ and `mobile_normalized` and back-fills them; legacy duplicate mobile numbers kee
 
 ## Update: chart grouping
 Income/expense charts can be grouped Daily/Weekly/Monthly/Yearly (`?group=`), plus an "All time" range and total/average/highest stats per chart. UNTESTED like the rest.
+
+## Update: Graph report
+`/dashboard/reports/` (nav: Reports): filter form (dates, type, payment mode, category, bins) -> 3 pie charts + transaction-size histogram, print and ledger-PDF link. Reads the `Ledger` table (same source as the PDF export). UNTESTED.

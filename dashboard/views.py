@@ -238,3 +238,110 @@ def dashboard_home(request):
         "recent_transactions": Ledger.objects.filter(user=user).order_by("-date", "-created_at")[:8],
         "chart_data": chart_data,
     })
+
+
+# ======================================================================
+# GRAPH REPORT  (filter form -> pie charts + amount histogram)
+# ======================================================================
+
+def build_histogram(income_vals, expense_vals, bins):
+    values = [float(v) for v in income_vals] + [float(v) for v in expense_vals]
+    if not values:
+        return {"labels": [], "income": [], "expense": []}
+    lo, hi = min(values), max(values)
+    if lo == hi:
+        bins, width = 1, 1.0
+    else:
+        width = (hi - lo) / bins
+
+    def count(vals):
+        out = [0] * bins
+        for v in vals:
+            out[min(int((float(v) - lo) / width), bins - 1)] += 1
+        return out
+
+    labels = [f"₹{lo + i * width:,.0f}–{lo + (i + 1) * width:,.0f}" for i in range(bins)]
+    return {"labels": labels, "income": count(income_vals), "expense": count(expense_vals)}
+
+
+def _pie(rows, key):
+    totals = defaultdict(lambda: ZERO)
+    for row in rows:
+        totals[(row[key] or "Other")] += row["amount"]
+    ordered = sorted(totals.items(), key=lambda kv: kv[1], reverse=True)[:10]
+    return {"labels": [k for k, _ in ordered], "values": [float(v) for _, v in ordered]}
+
+
+@login_required
+def reports(request):
+    user = request.user
+    qs = Ledger.objects.filter(user=user)  # never another user's rows
+
+    date_from = _parse_date(request.GET.get("date_from"))
+    date_to = _parse_date(request.GET.get("date_to"))
+    if date_from and date_to and date_from > date_to:
+        date_from, date_to = date_to, date_from
+    if date_from:
+        qs = qs.filter(date__gte=date_from)
+    if date_to:
+        qs = qs.filter(date__lte=date_to)
+
+    tx_type = request.GET.get("transaction_type", "")
+    if tx_type in ("Income", "Expense"):
+        qs = qs.filter(transaction_type=tx_type)
+    else:
+        tx_type = ""
+
+    payment_mode = request.GET.get("payment_mode", "").strip()
+    if payment_mode:
+        qs = qs.filter(payment_mode=payment_mode)
+    category = request.GET.get("category", "").strip()
+    if category:
+        qs = qs.filter(category__iexact=category)
+
+    try:
+        bins = max(4, min(20, int(request.GET.get("bins", 8))))
+    except ValueError:
+        bins = 8
+
+    rows = list(qs.values("transaction_type", "amount", "category", "income_type", "payment_mode"))
+    income_rows = [r for r in rows if r["transaction_type"] == "Income"]
+    expense_rows = [r for r in rows if r["transaction_type"] == "Expense"]
+    total_income = sum((r["amount"] for r in income_rows), ZERO)
+    total_expense = sum((r["amount"] for r in expense_rows), ZERO)
+
+    data = {
+        "income_sources": _pie(income_rows, "income_type"),
+        "expense_categories": _pie(expense_rows, "category"),
+        "payment_modes": _pie(rows, "payment_mode"),
+        "histogram": build_histogram(
+            [r["amount"] for r in income_rows], [r["amount"] for r in expense_rows], bins
+        ),
+    }
+
+    filter_qs = request.GET.urlencode()
+    categories = (
+        Ledger.objects.filter(user=user).exclude(category="")
+        .values_list("category", flat=True).distinct().order_by("category")
+    )
+    return render(request, "dashboard/reports.html", {
+        "has_rows": bool(rows),
+        "count": len(rows),
+        "total_income": total_income,
+        "total_expense": total_expense,
+        "net": total_income - total_expense,
+        "average": (sum((r["amount"] for r in rows), ZERO) / len(rows)) if rows else ZERO,
+        "data": data,
+        "filters": {
+            "date_from": date_from.isoformat() if date_from else "",
+            "date_to": date_to.isoformat() if date_to else "",
+            "transaction_type": tx_type,
+            "payment_mode": payment_mode,
+            "category": category,
+            "bins": bins,
+        },
+        "categories": categories,
+        "payment_modes": [m for m, _ in Ledger.PAYMENT_MODES],
+        "filter_qs": filter_qs,
+        "generated": timezone.localtime(),
+    })

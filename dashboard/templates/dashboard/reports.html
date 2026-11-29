@@ -1,0 +1,64 @@
+{% extends "base/app_base.html" %}
+{% load static %}
+{% block title %}Graph report{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Graph Report</h1><p>Generated {{ generated|date:"d M Y, H:i" }} &bull; {{ user.userprofile.full_name|default:user.username }}{% if user.userprofile.user_code %} &bull; ID {{ user.userprofile.user_code }}{% endif %}</p></div>
+  <div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap">
+    <button class="btn sm ghost" type="button" onclick="window.print()">Print / Save as PDF</button>
+    <a class="btn sm" href="{% url 'download_pdf_report' %}?{{ filter_qs }}">Download ledger PDF</a>
+  </div>
+</div>
+
+<form class="card no-print" method="get" style="margin-bottom:16px">
+  <h2>Report filters</h2>
+  <div class="grid g-4">
+    <div class="field"><label for="rf-from">From date</label><input id="rf-from" type="date" name="date_from" value="{{ filters.date_from }}"></div>
+    <div class="field"><label for="rf-to">To date</label><input id="rf-to" type="date" name="date_to" value="{{ filters.date_to }}"></div>
+    <div class="field"><label for="rf-type">Type</label>
+      <select id="rf-type" name="transaction_type">
+        <option value="">Income &amp; Expense</option>
+        <option value="Income" {% if filters.transaction_type == "Income" %}selected{% endif %}>Income only</option>
+        <option value="Expense" {% if filters.transaction_type == "Expense" %}selected{% endif %}>Expense only</option>
+      </select></div>
+    <div class="field"><label for="rf-mode">Payment mode</label>
+      <select id="rf-mode" name="payment_mode"><option value="">All</option>
+        {% for m in payment_modes %}<option value="{{ m }}" {% if filters.payment_mode == m %}selected{% endif %}>{{ m }}</option>{% endfor %}
+      </select></div>
+    <div class="field"><label for="rf-cat">Category</label>
+      <select id="rf-cat" name="category"><option value="">All</option>
+        {% for c in categories %}<option value="{{ c }}" {% if filters.category == c %}selected{% endif %}>{{ c }}</option>{% endfor %}
+      </select></div>
+    <div class="field"><label for="rf-bins">Histogram bins (4&ndash;20)</label><input id="rf-bins" type="number" name="bins" min="4" max="20" value="{{ filters.bins }}"></div>
+    <div class="field" style="display:flex;align-items:flex-end;gap:8px;grid-column:span 2">
+      <button class="btn" type="submit">Generate report</button>
+      <a class="btn ghost" href="{% url 'reports' %}">Reset</a></div>
+  </div>
+</form>
+
+<section class="grid g-4" aria-label="Report summary">
+  <div class="card stat is-income"><span>Income</span><strong>&#8377;{{ total_income }}</strong></div>
+  <div class="card stat is-expense"><span>Expenses</span><strong>&#8377;{{ total_expense }}</strong></div>
+  <div class="card stat is-balance"><span>Net</span><strong>&#8377;{{ net }}</strong></div>
+  <div class="card stat is-warning"><span>Transactions</span><strong>{{ count }}</strong><small>Average &#8377;{{ average|floatformat:2 }}</small></div>
+</section>
+
+{% if not has_rows %}
+  <section class="card" style="margin-top:16px"><div class="empty">No transactions match these filters. Change the dates or filters and generate again.</div></section>
+{% else %}
+  <section class="grid g-2" style="margin-top:16px" aria-label="Pie charts">
+    <div class="card"><h2>Income by source</h2><div class="chart-box"><canvas id="pieIncome" role="img" aria-label="Income by source pie chart"></canvas></div></div>
+    <div class="card"><h2>Expenses by category</h2><div class="chart-box"><canvas id="pieExpense" role="img" aria-label="Expenses by category pie chart"></canvas></div></div>
+    <div class="card"><h2>Payment modes</h2><div class="chart-box"><canvas id="piePayment" role="img" aria-label="Payment mode pie chart"></canvas></div></div>
+    <div class="card"><h2>Transaction size histogram</h2><p class="card-sub">How many transactions fall in each amount range.</p><div class="chart-box"><canvas id="histogram" role="img" aria-label="Histogram of transaction amounts"></canvas></div></div>
+  </section>
+  <p id="chartFallback" class="alert warn" hidden style="margin-top:16px">Charts could not be loaded (chart library unreachable). The figures above are still correct.</p>
+{% endif %}
+{{ data|json_script:"report-data" }}
+{% endblock %}
+{% block extra_js %}
+{% if has_rows %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+<script src="{% static 'js/reports-charts.js' %}" defer></script>
+{% endif %}
+{% endblock %}

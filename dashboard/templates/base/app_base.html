@@ -27,6 +27,7 @@
       <a href="{% url 'add_income' %}" class="{% if current == 'add_income' or current == 'edit_income' %}active{% endif %}">Income</a>
       <a href="{% url 'add_expense' %}" class="{% if current == 'add_expense' or current == 'edit_expense' or current == 'create_category' %}active{% endif %}">Expenses</a>
       <a href="{% url 'budget' %}" class="{% if current == 'budget' %}active{% endif %}">Budget</a>
+      <a href="{% url 'reports' %}" class="{% if current == 'reports' %}active{% endif %}">Reports</a>
       <a href="{% url 'ledger' %}" class="{% if current == 'ledger' or current == 'transaction_detail' %}active{% endif %}">Ledger</a>
       <a href="{% url 'profile_settings' %}" class="{% if current == 'profile_settings' or current == 'change_password' %}active{% endif %}">Profile</a>
       <a href="{% url 'logout' %}" class="logout">Logout</a>
