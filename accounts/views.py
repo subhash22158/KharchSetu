@@ -59,10 +59,14 @@ def send_kharchsetu_email(subject, message, recipient_list):
         )
         try:
             with urllib.request.urlopen(req, timeout=10) as resp:
-                print("BREVO EMAIL SENT:", resp.status, recipient_list)
+                print("BREVO EMAIL SENT:", resp.status, recipient_list, flush=True)
                 return True
+        except urllib.error.HTTPError as exc:
+            body = exc.read().decode("utf-8", errors="replace")
+            print("BREVO EMAIL ERROR:", exc.code, body, flush=True)
+            return False
         except Exception as exc:
-            print("BREVO EMAIL ERROR:", exc)
+            print("BREVO EMAIL ERROR:", exc, flush=True)
             return False
 
     resend_api_key = os.environ.get("RESEND_API_KEY", "").strip()
