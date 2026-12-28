@@ -592,31 +592,24 @@ KharchSetu
 Developed by Subhash
 """
 
-        try:
-            sent_count = send_mail(
-                subject=email_subject,
-                message=email_message,
-                from_email=None,
-                recipient_list=[user.email],
-                fail_silently=False
-            )
-        except Exception:
-            sent_count = 0
-        if not sent_count:
-            PasswordResetOTP.objects.filter(user=user).delete()
-            request.session.pop("password_reset_user_id", None)
-            request.session.pop("password_reset_method", None)
-            request.session.pop("password_reset_email", None)
-            return render(request, "accounts/forgot_password_choice.html", {"error": "We could not send the email OTP. Check email SMTP settings or try again later."})
-
         print("================================")
         print("KHARCHSETU PASSWORD RESET OTP")
         print("USER:", user.username)
         print("METHOD: EMAIL")
         print("EMAIL:", user.email)
         print("OTP:", otp)
-        print("EMAIL SENT")
         print("================================")
+
+        threading.Thread(
+            target=send_kharchsetu_email,
+            kwargs={
+                "subject": email_subject,
+                "message": email_message,
+                "recipient_list": [user.email],
+            },
+            daemon=True,
+            name="kharchsetu-reset-otp-email",
+        ).start()
 
     # ========================================================
     # MOBILE OTP
