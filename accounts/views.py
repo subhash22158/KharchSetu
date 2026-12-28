@@ -32,8 +32,39 @@ from .models import (
 
 
 def send_kharchsetu_email(subject, message, recipient_list):
-    """Send email via Resend HTTP API (works on Render free tier) or fall back to Django SMTP."""
+    """Send email via Brevo or Resend HTTP API (works on Render free tier), else Django SMTP."""
     import json
+
+    brevo_api_key = os.environ.get("BREVO_API_KEY", "").strip()
+    if brevo_api_key and recipient_list:
+        sender_email = os.environ.get(
+            "BREVO_SENDER_EMAIL",
+            os.environ.get("EMAIL_HOST_USER", "noreply@kharchsetu.app"),
+        ).strip()
+        payload = json.dumps({
+            "sender": {"name": "KharchSetu", "email": sender_email},
+            "to": [{"email": e} for e in recipient_list],
+            "subject": subject,
+            "textContent": message,
+        }).encode("utf-8")
+        req = urllib.request.Request(
+            "https://api.brevo.com/v3/smtp/email",
+            data=payload,
+            headers={
+                "api-key": brevo_api_key,
+                "Content-Type": "application/json",
+                "Accept": "application/json",
+            },
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                print("BREVO EMAIL SENT:", resp.status, recipient_list)
+                return True
+        except Exception as exc:
+            print("BREVO EMAIL ERROR:", exc)
+            return False
+
     resend_api_key = os.environ.get("RESEND_API_KEY", "").strip()
     from_email = os.environ.get("RESEND_FROM_EMAIL", "KharchSetu <onboarding@resend.dev>").strip()
 
