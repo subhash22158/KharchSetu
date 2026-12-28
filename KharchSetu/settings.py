@@ -89,8 +89,17 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "KharchSetu.wsgi.application"
 
-# Database: uses MySQL if MYSQLDATABASE is configured, else SQLite for easy local/demo deploy
-if os.environ.get("MYSQLDATABASE"):
+# Database: uses PostgreSQL (DATABASE_URL) on Render/cloud, MySQL if MYSQLDATABASE is set, else SQLite for local dev
+if os.environ.get("DATABASE_URL"):
+    import dj_database_url
+    DATABASES = {
+        "default": dj_database_url.config(
+            default=os.environ.get("DATABASE_URL"),
+            conn_max_age=600,
+            ssl_require=True,
+        )
+    }
+elif os.environ.get("MYSQLDATABASE"):
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.mysql",
