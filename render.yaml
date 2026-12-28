@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: kharchsetu
+    env: python
+    plan: free
+    buildCommand: "./build.sh"
+    startCommand: "gunicorn KharchSetu.wsgi:application --bind 0.0.0.0:$PORT"
+    envVars:
+      - key: DJANGO_DEBUG
+        value: "False"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DJANGO_ALLOWED_HOSTS
+        value: ".onrender.com,localhost,127.0.0.1"
+      - key: CSRF_TRUSTED_ORIGINS
+        value: "https://*.onrender.com"
+      - key: PYTHON_VERSION
+        value: "3.12.7"

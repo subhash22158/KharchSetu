@@ -1,5 +1,5 @@
 from calendar import monthrange
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 from django.contrib.auth.decorators import login_required
@@ -49,6 +49,26 @@ def dashboard_home(request):
         monthly_income.append(float(Income.objects.filter(user=user, date__range=(start, end)).aggregate(total=Sum("amount"))["total"] or 0))
         monthly_expense.append(float(Expense.objects.filter(user=user, date__range=(start, end)).aggregate(total=Sum("amount"))["total"] or 0))
 
+    # Weekly (last 7 days) report data
+    weekly_labels = []
+    weekly_income = []
+    weekly_expense = []
+    for days_ago in range(6, -1, -1):
+        d = today - timedelta(days=days_ago)
+        weekly_labels.append(d.strftime("%a"))
+        weekly_income.append(float(Income.objects.filter(user=user, date=d).aggregate(total=Sum("amount"))["total"] or 0))
+        weekly_expense.append(float(Expense.objects.filter(user=user, date=d).aggregate(total=Sum("amount"))["total"] or 0))
+
+    # Histogram buckets for expense amounts
+    hist_labels = ["0-500", "501-2K", "2K-5K", "5K-10K", "10K+"]
+    hist_values = [
+        Expense.objects.filter(user=user, amount__lte=500).count(),
+        Expense.objects.filter(user=user, amount__gt=500, amount__lte=2000).count(),
+        Expense.objects.filter(user=user, amount__gt=2000, amount__lte=5000).count(),
+        Expense.objects.filter(user=user, amount__gt=5000, amount__lte=10000).count(),
+        Expense.objects.filter(user=user, amount__gt=10000).count(),
+    ]
+
     current_month = today.replace(day=1)
     overall_budget = Budget.objects.filter(user=user, month=current_month, category="").first()
     month_expense = Expense.objects.filter(user=user, date__year=today.year, date__month=today.month).aggregate(total=Sum("amount"))["total"] or Decimal("0")
@@ -65,6 +85,11 @@ def dashboard_home(request):
         "monthly_labels": monthly_labels,
         "monthly_income": monthly_income,
         "monthly_expense": monthly_expense,
+        "weekly_labels": weekly_labels,
+        "weekly_income": weekly_income,
+        "weekly_expense": weekly_expense,
+        "hist_labels": hist_labels,
+        "hist_values": hist_values,
         "overall_budget": overall_budget,
         "month_expense": month_expense,
         "budget_percent": budget_percent,

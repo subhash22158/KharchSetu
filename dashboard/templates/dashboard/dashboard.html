@@ -3553,5 +3553,98 @@
                     <div class="slide-overlay"></div>
 
                     <div class="slide-content">
+                        <span class="slide-number">11 / 11</span>
+                        <h2>Smart Financial Tracking</h2>
+                        <p>View weekly, monthly, pie chart and histogram reports anytime.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
 
-               
+        <!-- Weekly & Histogram Analytics Section (Responsive + 3D Hover) -->
+        <section style="max-width:1280px;margin:24px auto;padding:0 16px;">
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px;">
+                <div style="background:#fff;border-radius:18px;padding:20px;box-shadow:0 12px 34px rgba(20,46,76,0.10);transition:transform .25s ease;" onmouseenter="this.style.transform='translateY(-4px)'" onmouseleave="this.style.transform='translateY(0)'">
+                    <h3 style="margin-bottom:12px;color:#10233a;font-size:1.05rem;">Weekly Income vs Expense (Last 7 Days)</h3>
+                    <canvas id="weeklyChart" height="190"></canvas>
+                </div>
+                <div style="background:#fff;border-radius:18px;padding:20px;box-shadow:0 12px 34px rgba(20,46,76,0.10);transition:transform .25s ease;" onmouseenter="this.style.transform='translateY(-4px)'" onmouseleave="this.style.transform='translateY(0)'">
+                    <h3 style="margin-bottom:12px;color:#10233a;font-size:1.05rem;">Expense Distribution Histogram</h3>
+                    <canvas id="histogramChart" height="190"></canvas>
+                </div>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer style="text-align:center;padding:24px 16px;color:#6f7f92;font-size:0.9rem;">
+            <img src="{% static 'image/kharchsetu-logo.jpeg' %}" alt="KharchSetu Logo" style="height:28px;border-radius:6px;vertical-align:middle;margin-right:8px;">
+            <strong>KharchSetu</strong> &middot; Developed by <strong>Subhash</strong>
+        </footer>
+    </main>
+
+    {{ weekly_labels|json_script:"ks-weekly-labels" }}
+    {{ weekly_income|json_script:"ks-weekly-income" }}
+    {{ weekly_expense|json_script:"ks-weekly-expense" }}
+    {{ hist_labels|json_script:"ks-hist-labels" }}
+    {{ hist_values|json_script:"ks-hist-values" }}
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+    <script>
+        (function () {
+            // Auto background wallpaper slideshow
+            const slides = document.querySelectorAll(".slide");
+            if (slides.length) {
+                slides.forEach((s) => {
+                    const bg = s.getAttribute("data-bg");
+                    if (bg) {
+                        s.style.backgroundImage = `url('${bg}')`;
+                        s.style.backgroundSize = "cover";
+                        s.style.backgroundPosition = "center";
+                    }
+                });
+                let idx = 0;
+                slides.forEach((s, i) => s.style.display = i === 0 ? "block" : "none");
+                setInterval(() => {
+                    slides[idx].style.display = "none";
+                    idx = (idx + 1) % slides.length;
+                    slides[idx].style.display = "block";
+                }, 4500);
+            }
+
+            const readJson = (id) => {
+                const el = document.getElementById(id);
+                return el ? JSON.parse(el.textContent) : [];
+            };
+
+            const weeklyEl = document.getElementById("weeklyChart");
+            if (weeklyEl && window.Chart) {
+                new Chart(weeklyEl, {
+                    type: "bar",
+                    data: {
+                        labels: readJson("ks-weekly-labels"),
+                        datasets: [
+                            { label: "Income (₹)", data: readJson("ks-weekly-income"), backgroundColor: "#39d98a", borderRadius: 6 },
+                            { label: "Expense (₹)", data: readJson("ks-weekly-expense"), backgroundColor: "#e05252", borderRadius: 6 }
+                        ]
+                    },
+                    options: { responsive: true, plugins: { legend: { position: "bottom" } } }
+                });
+            }
+
+            const histEl = document.getElementById("histogramChart");
+            if (histEl && window.Chart) {
+                new Chart(histEl, {
+                    type: "bar",
+                    data: {
+                        labels: readJson("ks-hist-labels"),
+                        datasets: [
+                            { label: "Transactions", data: readJson("ks-hist-values"), backgroundColor: "#3679e8", borderRadius: 6 }
+                        ]
+                    },
+                    options: { responsive: true, plugins: { legend: { display: false } } }
+                });
+            }
+        })();
+    </script>
+</body>
+</html>
