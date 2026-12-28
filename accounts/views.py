@@ -150,6 +150,11 @@ def user_login(request):
                 }
             )
 
+        # Allow instant login when REQUIRE_LOGIN_OTP is not enabled (default on free hosting)
+        if os.environ.get("REQUIRE_LOGIN_OTP", "False").strip().lower() not in ("1", "true", "yes", "on"):
+            login(request, user)
+            return redirect("dashboard")
+
         LoginOTP.objects.filter(
             user=user
         ).delete()
