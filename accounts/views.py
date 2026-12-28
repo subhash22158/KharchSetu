@@ -31,6 +31,50 @@ from .models import (
 )
 
 
+def send_kharchsetu_email(subject, message, recipient_list):
+    """Send email via Resend HTTP API (works on Render free tier) or fall back to Django SMTP."""
+    import json
+    resend_api_key = os.environ.get("RESEND_API_KEY", "").strip()
+    from_email = os.environ.get("RESEND_FROM_EMAIL", "KharchSetu <onboarding@resend.dev>").strip()
+
+    if resend_api_key and recipient_list:
+        payload = json.dumps({
+            "from": from_email,
+            "to": list(recipient_list),
+            "subject": subject,
+            "text": message,
+        }).encode("utf-8")
+        req = urllib.request.Request(
+            "https://api.resend.com/emails",
+            data=payload,
+            headers={
+                "Authorization": f"Bearer {resend_api_key}",
+                "Content-Type": "application/json",
+            },
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                print("RESEND EMAIL SENT:", resp.status, recipient_list)
+                return True
+        except Exception as exc:
+            print("RESEND EMAIL ERROR:", exc)
+            return False
+
+    try:
+        send_mail(
+            subject=subject,
+            message=message,
+            from_email=None,
+            recipient_list=recipient_list,
+            fail_silently=False,
+        )
+        return True
+    except Exception as exc:
+        print("SMTP EMAIL ERROR:", exc)
+        return False
+
+
 # ============================================================
 # SIGNUP
 # ============================================================
@@ -138,12 +182,10 @@ def user_login(request):
                     "If you did not try to login, please ignore this email.\n\n"
                     "Regards,\nKharchSetu\nDeveloped by Subhash"
                 ),
-                "from_email": None,
                 "recipient_list": [user.email],
-                "fail_silently": True,
             }
             threading.Thread(
-                target=send_mail,
+                target=send_kharchsetu_email,
                 kwargs=email_kwargs,
                 daemon=True,
                 name="kharchsetu-login-otp-email",
